@@ -25,6 +25,60 @@ def test_a_url_for_another_database_is_refused() -> None:
         normalize_database_url("sqlite:///agency.db")
 
 
+# Made up values. The shape is the one a hosted pooler hands out.
+SPLIT = (
+    "postgresql://postgres.abcdefgh:Kestrel@Lane77@aws-0-us-east-1.pooler.example.com:5432/postgres"
+)
+
+
+def test_a_password_with_an_at_sign_is_refused_and_no_part_of_the_address_is_quoted() -> None:
+    with pytest.raises(SettingsError) as refused:
+        normalize_database_url(SPLIT)
+    message = str(refused.value)
+    assert "password with an @" in message and "%40" in message
+    for part in ("Kestrel", "Lane77", "pooler", "abcdefgh", "5432"):
+        assert part not in message
+
+
+def test_the_same_password_in_percent_form_is_accepted() -> None:
+    written = SPLIT.replace("Kestrel@Lane77", "Kestrel%40Lane77")
+    assert normalize_database_url(written) == written.replace(
+        "postgresql://", "postgresql+psycopg://"
+    )
+
+
+@pytest.mark.parametrize(
+    ("address", "says"),
+    [
+        ("postgresql://u:[YOUR-PASSWORD]@db.example:5432/app", "placeholder for the password"),
+        ("postgresql://u:p@db.example:5432/app\n", "a space or a line break"),
+        ("postgresql://u: p@db.example:5432/app", "a space or a line break"),
+        ("postgresql://u:p@db.exa#mple:5432/app", "does not read as an address"),
+        ("postgresql://u:p@@db.example/app", "does not read as an address"),
+    ],
+)
+def test_an_address_that_cannot_be_right_is_refused_before_anything_connects(
+    address: str, says: str
+) -> None:
+    with pytest.raises(SettingsError, match=says):
+        normalize_database_url(address)
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "postgresql://u:p@127.0.0.1:5432/app",
+        "postgresql://u:p@[::1]:5432/app",
+        "postgresql://u:p/with/slashes@db.example/app",
+        "postgresql://localhost/app",
+        "postgresql:///app",
+        "postgresql://u:p@db.example:5432/app?sslmode=require",
+    ],
+)
+def test_an_ordinary_address_passes(address: str) -> None:
+    assert normalize_database_url(address).endswith(address.split("://", 1)[1])
+
+
 def test_missing_values_are_named_in_the_error() -> None:
     with pytest.raises(SettingsError, match="WEBHOOK_SECRET, MACHINE_TOKEN"):
         load_settings({"DATABASE_URL": BASE["DATABASE_URL"], "SECRET_KEY": "k"})
