@@ -3597,6 +3597,69 @@
         ]
       }
     },
+    "/api/systems/dead-letters/{letter_id}/handled": {
+      "post": {
+        "description": "Close a letter whose data came in another way. A delivery in a shape we cannot read\nwill fail a replay every time. Its events arrive later, when the reconciliation asks the\nvendor to send them again, and then a person closes the letter here.",
+        "operationId": "mark_letter_handled_api_systems_dead_letters__letter_id__handled_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "letter_id",
+            "required": true,
+            "schema": {
+              "title": "Letter Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Some fields need another look."
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Refused, with a code and a message."
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Failed on our side. Quote the request id."
+          }
+        },
+        "summary": "Mark Letter Handled",
+        "tags": [
+          "systems"
+        ]
+      }
+    },
     "/api/systems/dead-letters/{letter_id}/replay": {
       "post": {
         "operationId": "replay_letter_api_systems_dead_letters__letter_id__replay_post",
