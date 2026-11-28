@@ -38,6 +38,6 @@ def assemble(ctx: Context, simulator: Simulator | None = None) -> FastAPI:
 def create_app() -> FastAPI:
     """Entry point for uvicorn: uvicorn callboard.asgi:create_app --factory"""
     configure_logging()
-    ctx = build_context(load_settings(), pool_size=6)
+    ctx = build_context(load_settings(), pool_size=2, max_overflow=3)
     simulator = build_simulator(ctx.settings, clock=ctx.clock, engine=ctx.engine)
     return assemble(ctx, simulator)

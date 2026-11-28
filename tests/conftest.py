@@ -40,6 +40,7 @@ def settings() -> Settings:
         webhook_secret=secrets.token_urlsafe(32),
         machine_token=secrets.token_urlsafe(32),
         public_base_url="http://testserver",
+        internal_base_url="http://testserver",
         demo_mode=True,
         environment="ci",
         commit="test",

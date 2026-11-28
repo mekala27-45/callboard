@@ -391,7 +391,3 @@ def main() -> None:
             event(logger, "emitter.tick_failed", logging.ERROR, error=type(exc).__name__)
         stop.wait(TICK_SECONDS)
     event(logger, "emitter.stopped")
-
-
-if __name__ == "__main__":
-    main()

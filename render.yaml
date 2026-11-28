@@ -1,0 +1,31 @@
+# Render blueprint. One web service on the starter plan. The image runs the web process,
+# the worker and the simulator's emitter under a small supervisor.
+#
+# The four secrets are typed into Render by hand when the blueprint is first applied.
+# They are never written here.
+
+services:
+  - type: web
+    name: callboard
+    runtime: docker
+    plan: starter
+    region: virginia
+    branch: main
+    # A commit on main is deployed only after every CI check on it has passed.
+    autoDeployTrigger: checksPass
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SECRET_KEY
+        sync: false
+      - key: WEBHOOK_SECRET
+        sync: false
+      - key: MACHINE_TOKEN
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: DEMO_MODE
+        value: "1"
+      - key: ENVIRONMENT
+        value: live

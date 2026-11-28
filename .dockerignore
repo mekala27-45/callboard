@@ -10,7 +10,8 @@ ui/node_modules
 ui/dist
 callboard/web/static
 tests
-docs
+docs/*
+!docs/runbooks
 legacy
 jobs
 functions

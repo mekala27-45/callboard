@@ -38,5 +38,15 @@ def test_demo_mode_is_off_unless_asked_for() -> None:
 def test_the_host_address_is_used_when_no_address_is_set() -> None:
     settings = load_settings({**BASE, "RENDER_EXTERNAL_URL": "https://callboard.example/"})
     assert settings.public_base_url == "https://callboard.example"
-    assert settings.upstream_base_url == "https://callboard.example/upstream"
     assert settings.secure_cookies is True
+
+
+def test_the_processes_reach_each_other_inside_the_container() -> None:
+    hosted = load_settings(
+        {**BASE, "RENDER_EXTERNAL_URL": "https://callboard.example", "PORT": "10000"}
+    )
+    assert hosted.internal_base_url == "http://127.0.0.1:10000"
+    assert hosted.upstream_base_url == "http://127.0.0.1:10000/upstream"
+    assert load_settings(BASE).upstream_base_url == "http://127.0.0.1:8000/upstream"
+    split = load_settings({**BASE, "INTERNAL_BASE_URL": "http://web.internal:8000/"})
+    assert split.upstream_base_url == "http://web.internal:8000/upstream"
