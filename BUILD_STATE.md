@@ -15,7 +15,7 @@ could not push a tag, so it is one command for the owner:
 git tag -a v0.1.0 9e667dc -m "v0.1.0: the first phase" && git push origin v0.1.0
 ```
 
-Phase 2 is under way. Step 11 is done.
+Phase 2 is under way. Steps 11 and 12 are done.
 
 ## Steps
 
@@ -34,8 +34,8 @@ Phase 1
 
 Phase 2
 11  accounts and coverage, health incidents, forms, search, filters      done
-12  reports, exports with provenance, sheet sync with file adapter       next
-13  model provider, budget, redaction, rule based floor
+12  reports, exports with provenance, sheet sync with file adapter       done
+13  model provider, budget, redaction, rule based floor                  next
 14  triage agent, verifier, approvals, follow up check
 15  readout agent with the claim renderer
 16  legacy stand in, characterization tests, shadow run, cutover
@@ -63,6 +63,13 @@ Phase 2
   content. Nothing in the simulated world holds prepared content yet.
 - Search does not look through incidents.
 
+## Left out of step 12, and said so in the README
+
+- The Google backend of the sheet sync. `callboard/sheets/backend.py` has the interface and
+  the file backend. A Google backend has two methods to write, `write` and `read`, and one
+  place to be chosen, `backend_for` in `callboard/sheets/sync.py`. It needs a service account
+  that the owner creates, and its key goes into the host by hand.
+
 ## Notes for the next session
 
 - Local Postgres 16 runs in the workspace. Tests use the database named in TEST_DATABASE_URL.
@@ -79,3 +86,7 @@ Phase 2
   portal of step 17 gives it something to move.
 - For step 13: a model key that is not a real key counts as no key. Fall back to the rules
   and say so in the log.
+- The seed runs once. A schedule or an alert rule added later reaches a database that is
+  already seeded through `sync_catalog`, which boot calls on every start.
+- The sheet is a workbook at `SHEET_FILE`. On the host that path is on the disk of the
+  instance, which is emptied by every deploy. The next hourly sync writes it again.
