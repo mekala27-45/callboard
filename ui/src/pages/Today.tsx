@@ -6,10 +6,11 @@ import type { CadenceItem, Today } from "../api/types";
 import { can, useMeta, useSession } from "../app/session";
 import { formatAgo, formatCount, formatDay, formatDayFull, formatTime, label } from "../lib/format";
 import { useParam } from "../lib/params";
+import { incidentLamp } from "../ui/incidents";
 import { CADENCE_LAMP, Lamp, stateLamp } from "../ui/Lamp";
 import { PageHead } from "../ui/PageHead";
-import { TableWrap } from "../ui/TableWrap";
 import { Empty, ErrorNote, Loading } from "../ui/states";
+import { TableWrap } from "../ui/TableWrap";
 
 type Show = "due" | "missed" | "cannot_confirm";
 
@@ -154,6 +155,35 @@ export function TodayPage() {
                           {label(alert.severity)} severity. Owner {alert.owner}. Opened{" "}
                           {formatAgo(alert.opened_at, now)}.{" "}
                           <Link to={`/runbooks/${alert.runbook}`}>Open the runbook</Link>
+                        </span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+
+          {can(session.data, "view_health") && (
+            <section aria-labelledby="account-incidents">
+              <h2 id="account-incidents">Account incidents</h2>
+              {board.incidents.length === 0 ? (
+                <Empty>No account has trouble right now.</Empty>
+              ) : (
+                <ul className="list">
+                  {board.incidents.map((incident) => (
+                    <li key={incident.id}>
+                      <Lamp kind={incidentLamp(incident.state)} tag />
+                      <span>
+                        <Link to={`/health/${incident.id}`}>
+                          {label(incident.kind)} on <span className="mono">{incident.handle}</span>
+                        </Link>
+                        <span className="cell__sub">
+                          Owner {incident.owner}.{" "}
+                          {incident.follow_up_due !== null &&
+                            (incident.overdue
+                              ? `The follow up was due on ${formatDay(incident.follow_up_due)}.`
+                              : `Next follow up on ${formatDay(incident.follow_up_due)}.`)}
                         </span>
                       </span>
                     </li>

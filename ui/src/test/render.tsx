@@ -14,6 +14,7 @@ export interface Call {
   method: string;
   path: string;
   body: unknown;
+  headers: Record<string, string>;
 }
 
 function json(body: unknown, status = 200): Response {
@@ -44,7 +45,8 @@ export function serve(routes: Record<string, Answer>): Call[] {
       const url = new URL(String(input), "http://localhost");
       const method = init?.method ?? "GET";
       const body: unknown = init?.body ? JSON.parse(String(init.body)) : undefined;
-      calls.push({ method, path: url.pathname + url.search, body });
+      const headers = { ...((init?.headers ?? {}) as Record<string, string>) };
+      calls.push({ method, path: url.pathname + url.search, body, headers });
       const answer = all[`${method} ${url.pathname}`];
       if (answer === undefined) {
         return Promise.resolve(

@@ -17,6 +17,25 @@ WIDTHS = [1440, 390]
 THEMES = ["light", "dark"]
 
 
+def an_incident(page: Page) -> int:
+    """An open account incident to look at. The key makes every run reuse the same one."""
+    account = page.request.get("/api/accounts", params={"limit": 1}).json()["rows"][0]
+    today = page.request.get("/api/meta").json()["today"]
+    made = page.request.post(
+        "/api/health-incidents",
+        data={
+            "account_id": account["account_id"],
+            "kind": "warning",
+            "summary": "A warning made by the browser tests, to have a page to look at.",
+            "follow_up_due": today,
+        },
+        headers={"Origin": BASE_URL, "Idempotency-Key": "browser-tests-every-page"},
+    )
+    assert made.status == 201, made.text()
+    incident: int = made.json()["id"]
+    return incident
+
+
 def addresses(page: Page) -> list[str]:
     """Every page of the console, with the views that change what is drawn."""
     creator = page.request.get("/api/creators").json()[0]["id"]
@@ -27,6 +46,11 @@ def addresses(page: Page) -> list[str]:
         "/portfolio",
         "/portfolio?estimates=1",
         f"/creators/{creator}",
+        "/accounts",
+        "/accounts?cover=no_backup",
+        "/health",
+        "/health?show=ended",
+        f"/health/{an_incident(page)}",
         "/systems",
         "/alerts",
         "/alerts?show=all",

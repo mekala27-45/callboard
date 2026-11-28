@@ -1,0 +1,27 @@
+{
+  "rows": [
+    {
+      "id": 1,
+      "account_id": 3,
+      "handle": "maraellison_demo",
+      "platform": "tiktok",
+      "creator_id": 1,
+      "creator": "Mara Ellison",
+      "kind": "ban",
+      "state": "open",
+      "summary": "The account was banned this morning after three reports on one reel.",
+      "owner": "Marcus Bell",
+      "opened_at": "2026-11-28T22:24:49.825881Z",
+      "follow_up_due": "2026-11-29",
+      "overdue": false,
+      "ended_at": null
+    }
+  ],
+  "next_cursor": null,
+  "counts": {
+    "active": 1,
+    "overdue": 0,
+    "ended": 0
+  },
+  "today": "2026-11-28"
+}

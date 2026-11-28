@@ -60,6 +60,11 @@ def conflict(message: str) -> ApiError:
     return ApiError(409, "conflict", message)
 
 
+def invalid(fields: dict[str, str]) -> ApiError:
+    """Input that is well formed and still wrong. Each field says what to change."""
+    return ApiError(422, "invalid_input", "Some fields need another look.", fields)
+
+
 def too_many(message: str, retry_after: int) -> ApiError:
     return ApiError(429, "too_many_requests", message, headers={"Retry-After": str(retry_after)})
 

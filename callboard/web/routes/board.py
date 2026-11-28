@@ -23,6 +23,7 @@ from callboard.trust.cadence import CadenceRow, cadence_for_day
 from callboard.trust.figures import Figure
 from callboard.web.deps import Ctx, Db, Viewer, require
 from callboard.web.errors import bad_request, not_found
+from callboard.web.routes.incidents import IncidentBrief, active_in_scope
 from callboard.world import AGENCY_NAME, DEMO_NOTICE
 
 router = APIRouter(prefix="/api", tags=["board"])
@@ -105,6 +106,8 @@ class Today(BaseModel):
     by_operator: list[OperatorLoad]
     gaps: list[CoverageGap]
     alerts: list[AlertBrief]
+    # Active account incidents inside the viewer's scope. Empty for a role that sees none.
+    incidents: list[IncidentBrief]
 
 
 class PortfolioRow(BaseModel):
@@ -375,6 +378,7 @@ def today(
         by_operator=by_operator if viewer.scope is not Scope.ASSIGNED else [],
         gaps=gaps,
         alerts=alerts,
+        incidents=active_in_scope(db, viewer, day) if viewer.can(Action.VIEW_HEALTH) else [],
     )
 
 

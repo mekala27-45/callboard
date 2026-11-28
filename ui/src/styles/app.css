@@ -1358,6 +1358,210 @@
 
 /* A phone: the rail becomes a bar, wide columns step aside, tables scroll sideways. */
 
+/* Forms */
+
+.field > label {
+  color: var(--muted);
+  font-weight: 550;
+}
+
+.field textarea {
+  min-height: 72px;
+  padding: 6px 8px;
+  border: 1px solid var(--control);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+
+.field [aria-invalid="true"] {
+  border-color: var(--mismatch);
+}
+
+.field__hint {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.form--row {
+  flex-flow: row wrap;
+  align-items: flex-end;
+  margin-top: 12px;
+}
+
+.form--narrow {
+  max-width: 560px;
+}
+
+.form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.form--narrow .form__actions {
+  justify-content: flex-start;
+}
+
+.form__said {
+  flex-basis: 100%;
+}
+
+.form__list {
+  font-size: 12px;
+}
+
+.dialog__veil {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgb(20 24 29 / 45%);
+}
+
+.dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 41;
+  width: min(520px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  overflow-y: auto;
+  transform: translate(-50%, -50%);
+}
+
+.dialog__title {
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.dialog__sub {
+  margin: 6px 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* The ownership map */
+
+.callout--mismatch {
+  border-color: var(--mismatch);
+  background: var(--mismatch-tint);
+}
+
+.linklike {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.table .pick {
+  width: 32px;
+  padding-right: 0;
+}
+
+.pick input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--ink);
+}
+
+.more {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.note {
+  max-width: 44ch;
+  white-space: normal;
+}
+
+.cell__sub--mismatch {
+  color: var(--mismatch);
+}
+
+/* An account incident */
+
+.sheet {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 20px;
+  max-width: 760px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  font-size: 13px;
+}
+
+.sheet dt {
+  color: var(--muted);
+}
+
+.timeline {
+  max-width: 760px;
+  margin-left: 5px;
+  padding: 0;
+  border-left: 2px solid var(--line);
+  list-style: none;
+}
+
+.timeline li {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 0 0 16px 16px;
+  font-size: 13px;
+}
+
+.timeline li::before {
+  position: absolute;
+  top: 5px;
+  left: -6px;
+  width: 6px;
+  height: 6px;
+  border: 2px solid var(--control);
+  border-radius: 50%;
+  background: var(--card);
+  content: "";
+}
+
+.timeline__when {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.timeline__what {
+  font-weight: 600;
+}
+
 @media (max-width: 900px) {
   .shell {
     grid-template-columns: minmax(0, 1fr);

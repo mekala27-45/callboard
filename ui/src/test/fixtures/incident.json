@@ -1,0 +1,36 @@
+{
+  "id": 1,
+  "account_id": 3,
+  "handle": "maraellison_demo",
+  "platform": "tiktok",
+  "creator_id": 1,
+  "creator": "Mara Ellison",
+  "kind": "ban",
+  "state": "open",
+  "summary": "The account was banned this morning after three reports on one reel.",
+  "owner": "Marcus Bell",
+  "opened_at": "2026-11-28T22:24:49.825881Z",
+  "follow_up_due": "2026-11-29",
+  "overdue": false,
+  "ended_at": null,
+  "platform_reference": null,
+  "opened_by": "Dana Whitlock",
+  "timeline": [
+    {
+      "at": "2026-11-28T22:24:49.825881Z",
+      "actor": "Dana Whitlock",
+      "kind": "opened",
+      "from_state": null,
+      "to_state": "open",
+      "body": "The account was banned this morning after three reports on one reel."
+    }
+  ],
+  "moves": [
+    "appeal_sent",
+    "closed",
+    "recovered",
+    "replaced",
+    "waiting_on_creator",
+    "waiting_on_platform"
+  ]
+}

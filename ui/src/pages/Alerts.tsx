@@ -3,7 +3,7 @@ import { Link } from "react-router";
 
 import { api } from "../api/client";
 import type { AlertOut } from "../api/types";
-import { can, useSession } from "../app/session";
+import { can, useOpenAlerts, useSession } from "../app/session";
 import { formatAgo, formatDuration, formatTime, label } from "../lib/format";
 import { useParam } from "../lib/params";
 import { Lamp, stateLamp, type LampKind } from "../ui/Lamp";
@@ -17,16 +17,6 @@ const SEVERITY: Record<string, LampKind> = {
   medium: { tone: "unverified", shape: "ring", word: "Medium" },
   low: { tone: "stale", shape: "half", word: "Low" },
 };
-
-export function useOpenAlerts(enabled: boolean) {
-  return useQuery({
-    queryKey: ["alerts", "live"],
-    queryFn: () => api.get<AlertOut[]>("/api/alerts", { state: "live" }),
-    enabled,
-    refetchInterval: 30_000,
-    placeholderData: keepPreviousData,
-  });
-}
 
 export function AlertsPage() {
   const session = useSession();

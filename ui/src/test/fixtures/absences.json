@@ -1,0 +1,11 @@
+[
+  {
+    "id": 1,
+    "person_id": 6,
+    "person": "Josie Park",
+    "first_day": "2026-11-28",
+    "last_day": "2026-11-28",
+    "note": "Out sick",
+    "uncovered_accounts": 2
+  }
+]
