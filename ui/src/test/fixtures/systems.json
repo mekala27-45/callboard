@@ -1,0 +1,179 @@
+{
+  "as_of": "2026-11-28T20:09:13.811215Z",
+  "version": "0.1.0",
+  "commit": "25c6ad6",
+  "integrations": [
+    {
+      "kind": "instagram",
+      "state": "ok",
+      "next_action": "Nothing to do.",
+      "connected_at": "2026-11-28T19:44:48.688228Z",
+      "last_success_at": "2026-11-28T20:00:04.328475Z",
+      "last_attempt_at": "2026-11-28T20:00:04.328475Z",
+      "last_error": null,
+      "consecutive_failures": 0,
+      "throttled_until": null,
+      "token_expires_at": "2026-11-28T20:44:51.589243Z",
+      "credential_expires_at": "2027-01-27T19:44:48.688228Z",
+      "owner": "Dana Whitlock",
+      "backup": "Avery Lindholm"
+    },
+    {
+      "kind": "tiktok",
+      "state": "ok",
+      "next_action": "Nothing to do.",
+      "connected_at": "2026-11-28T19:44:48.688228Z",
+      "last_success_at": "2026-11-28T20:02:03.868056Z",
+      "last_attempt_at": "2026-11-28T20:02:03.868056Z",
+      "last_error": null,
+      "consecutive_failures": 0,
+      "throttled_until": null,
+      "token_expires_at": "2026-11-28T20:44:53.763416Z",
+      "credential_expires_at": "2027-01-27T19:44:48.688228Z",
+      "owner": "Dana Whitlock",
+      "backup": "Avery Lindholm"
+    },
+    {
+      "kind": "x",
+      "state": "ok",
+      "next_action": "Nothing to do.",
+      "connected_at": "2026-11-28T19:44:48.688228Z",
+      "last_success_at": "2026-11-28T20:04:03.710435Z",
+      "last_attempt_at": "2026-11-28T20:04:03.710435Z",
+      "last_error": null,
+      "consecutive_failures": 0,
+      "throttled_until": null,
+      "token_expires_at": "2026-11-28T20:44:54.289012Z",
+      "credential_expires_at": "2027-01-27T19:44:48.688228Z",
+      "owner": "Dana Whitlock",
+      "backup": "Avery Lindholm"
+    }
+  ],
+  "schedules": [
+    {
+      "name": "alerts",
+      "job_type": "evaluate_alerts",
+      "integration": null,
+      "cron": "* * * * *",
+      "timezone": "America/New_York",
+      "enabled": true,
+      "next_run_at": "2026-11-28T20:10:00Z",
+      "last_enqueued_at": "2026-11-28T20:09:03.698494Z",
+      "last_run_at": "2026-11-28T20:09:04.640901Z",
+      "last_run_status": "ok",
+      "window_minutes": 10,
+      "owner": "Dana Whitlock",
+      "backup": "Avery Lindholm",
+      "runbook": "schedule-missed"
+    },
+    {
+      "name": "metrics.instagram",
+      "job_type": "pull_metrics",
+      "integration": "instagram",
+      "cron": "15 6 * * *",
+      "timezone": "America/New_York",
+      "enabled": true,
+      "next_run_at": "2026-11-29T11:15:00Z",
+      "last_enqueued_at": null,
+      "last_run_at": null,
+      "last_run_status": null,
+      "window_minutes": 1560,
+      "owner": "Dana Whitlock",
+      "backup": "Avery Lindholm",
+      "runbook": "data-stale"
+    },
+    {
+      "name": "posts.youtube",
+      "job_type": "pull_posts",
+      "integration": "youtube",
+      "cron": "8-59/10 * * * *",
+      "timezone": "America/New_York",
+      "enabled": true,
+      "next_run_at": "2026-11-28T20:18:00Z",
+      "last_enqueued_at": "2026-11-28T20:08:03.608036Z",
+      "last_run_at": "2026-11-28T20:08:04.428998Z",
+      "last_run_status": "ok",
+      "window_minutes": 30,
+      "owner": "Dana Whitlock",
+      "backup": "Avery Lindholm",
+      "runbook": "data-stale"
+    }
+  ],
+  "queue": {
+    "queued": 0,
+    "running": 0,
+    "dead": 0,
+    "oldest_due_seconds": null
+  },
+  "dead_letters": [],
+  "dead_jobs": [],
+  "runs": [
+    {
+      "id": 1366,
+      "job_type": "evaluate_alerts",
+      "integration": null,
+      "attempt": 1,
+      "started_at": "2026-11-28T20:09:04.610492Z",
+      "ended_at": "2026-11-28T20:09:04.640901Z",
+      "rows_read": 0,
+      "rows_written": 0,
+      "status": "ok",
+      "error": null,
+      "correlation_id": "15745f8eb444486b837068ecbd97aee5",
+      "job_id": 9000
+    },
+    {
+      "id": 1365,
+      "job_type": "process_delivery",
+      "integration": null,
+      "attempt": 1,
+      "started_at": "2026-11-28T20:08:56.543820Z",
+      "ended_at": "2026-11-28T20:08:56.567827Z",
+      "rows_read": 1,
+      "rows_written": 1,
+      "status": "ok",
+      "error": null,
+      "correlation_id": "c6224375b7db464b9a87808e97eb9cd2",
+      "job_id": 9001
+    }
+  ],
+  "registry": [
+    {
+      "key": "integration_reconnect",
+      "name": "An integration needs to be reconnected",
+      "description": "A vendor refused our credentials after one refresh. Pulls have stopped.",
+      "severity": "high",
+      "owner": "Dana Whitlock",
+      "backup": "Avery Lindholm",
+      "runbook": "integration-reconnect"
+    },
+    {
+      "key": "job_failed",
+      "name": "A job failed three times",
+      "description": "The same job has failed three times or has run out of attempts.",
+      "severity": "high",
+      "owner": "Dana Whitlock",
+      "backup": "Avery Lindholm",
+      "runbook": "job-failed"
+    }
+  ],
+  "uptime": {
+    "checks": 0,
+    "passed": 0,
+    "percent": null,
+    "last_check_at": null,
+    "last_ok": null
+  },
+  "inbox_24h": {
+    "subscriptions": {
+      "received": 380,
+      "duplicates": 0,
+      "refused": 0
+    },
+    "links": {
+      "received": 697,
+      "duplicates": 0,
+      "refused": 0
+    }
+  }
+}

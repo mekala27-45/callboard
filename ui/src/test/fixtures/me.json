@@ -1,0 +1,21 @@
+{
+  "id": 1,
+  "name": "Avery Lindholm",
+  "role": "admin",
+  "scope": "all",
+  "permissions": [
+    "ack_alert",
+    "reconnect",
+    "replay",
+    "resolve_alert",
+    "retry_repair",
+    "run_job",
+    "use_chaos",
+    "view_audit",
+    "view_creator",
+    "view_portfolio",
+    "view_revenue",
+    "view_systems",
+    "view_today"
+  ]
+}

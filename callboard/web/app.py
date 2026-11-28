@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from callboard import __version__
 from callboard.context import Context
 from callboard.log import correlation_id, event, new_correlation_id
-from callboard.web.errors import install_error_handlers, not_found
+from callboard.web.errors import ErrorBody, install_error_handlers, not_found
 from callboard.web.routes import routers
 from callboard.web.routes.session import session_router
 
@@ -47,6 +47,12 @@ def create_console_app(ctx: Context) -> FastAPI:
         redoc_url=None,
         openapi_url="/api/openapi.json",
         lifespan=_lifespan,
+        # Every refusal has the same shape, and the contract says so for every route.
+        responses={
+            "4XX": {"model": ErrorBody, "description": "Refused, with a code and a message."},
+            422: {"model": ErrorBody, "description": "Some fields need another look."},
+            "5XX": {"model": ErrorBody, "description": "Failed on our side. Quote the request id."},
+        },
     )
     app.state.ctx = ctx
     install_error_handlers(app)
@@ -75,6 +81,7 @@ def create_console_app(ctx: Context) -> FastAPI:
                 method=request.method,
                 path=request.url.path,
                 status=response.status_code,
+                actor_id=getattr(request.state, "actor_id", None),
                 duration_ms=round((time.perf_counter() - started) * 1000, 1),
             )
         return response

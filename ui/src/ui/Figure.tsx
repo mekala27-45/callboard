@@ -1,0 +1,211 @@
+import * as Popover from "@radix-ui/react-popover";
+import { useEffect, useRef, useState } from "react";
+
+import type { Figure } from "../api/types";
+import {
+  agencyDay,
+  addDays,
+  formatAgo,
+  formatCount,
+  formatRange,
+  formatTime,
+  formatValue,
+  label,
+} from "../lib/format";
+import { Lamp, LampGlyph, STATUS_LAMP } from "./Lamp";
+
+const BASIS: Record<Figure["basis"], string> = {
+  gross: "Gross, what fans paid",
+  net: "Net, after the platform fee",
+  count: "A count",
+};
+
+/** The period of a figure runs to the start of the day after its last day. */
+function periodDays(figure: Figure): [string, string] {
+  const first = agencyDay(figure.period_start);
+  const last = addDays(agencyDay(figure.period_end), -1);
+  return [first, last];
+}
+
+export function figureText(figure: Figure): string {
+  return figure.value === null ? "no data" : formatValue(figure.value, figure.unit);
+}
+
+/** Everything a figure knows about itself. Shown wherever a number is opened. */
+export function FigureFacts({ figure, now }: { figure: Figure; now: Date }) {
+  const [first, last] = periodDays(figure);
+  const kind = STATUS_LAMP[figure.status];
+  return (
+    <div className="facts">
+      <div className="facts__head">
+        <span className="facts__value mono">{figureText(figure)}</span>
+        <Lamp kind={kind} tag />
+      </div>
+      <p className="facts__reason">{figure.reason}</p>
+      <dl className="facts__list">
+        <dt>Source</dt>
+        <dd>{figure.source === "none" ? "Nothing pulled yet" : label(figure.source)}</dd>
+        <dt>Period</dt>
+        <dd>{formatRange(first, last)}</dd>
+        <dt>Time zone</dt>
+        <dd>{figure.timezone}</dd>
+        <dt>Basis</dt>
+        <dd>{BASIS[figure.basis]}</dd>
+        <dt>Pulled</dt>
+        <dd>
+          {figure.pulled_at === null
+            ? "Never"
+            : `${formatTime(figure.pulled_at)} (${formatAgo(figure.pulled_at, now)})`}
+        </dd>
+        <dt>Run</dt>
+        <dd className="mono">{figure.run_id === null ? "none" : figure.run_id}</dd>
+        <dt>Cells</dt>
+        <dd>
+          {formatCount(figure.cells)} in the period,{" "}
+          {figure.excluded === 0 ? "none left out" : `${formatCount(figure.excluded)} left out`}
+        </dd>
+      </dl>
+      {figure.exclusions.length > 0 && (
+        <div className="facts__block">
+          <h3>Left out of this number</h3>
+          <ul>
+            {figure.exclusions.map((exclusion) => (
+              <li key={`${exclusion.status}:${exclusion.reason}`}>
+                <LampGlyph
+                  tone={STATUS_LAMP[exclusion.status].tone}
+                  shape={STATUS_LAMP[exclusion.status].shape}
+                />
+                <span>
+                  {formatCount(exclusion.cells)} {exclusion.cells === 1 ? "cell" : "cells"},{" "}
+                  {STATUS_LAMP[exclusion.status].word.toLowerCase()}. {exclusion.reason}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {figure.estimate !== null && figure.excluded > 0 && (
+        <p className="facts__note">
+          With the cells that are left out it would be about{" "}
+          <span className="mono">{formatValue(figure.estimate, figure.unit)}</span>. That part is
+          not verified.
+        </p>
+      )}
+      {figure.restated && (
+        <p className="facts__note">
+          Restated. A cell in this number changed after it had first been verified.
+        </p>
+      )}
+    </div>
+  );
+}
+
+interface FigureCellProps {
+  figure: Figure;
+  /** What the number is, for people who cannot see where it sits. */
+  name: string;
+  /** Totals say under the number how much they leave out. */
+  showExcluded?: boolean;
+}
+
+/**
+ * A number on the board. It is never drawn alone: the lamp beside it says whether it is
+ * verified, and opening it shows where it came from. A number that is not verified also
+ * sits on its tint, so a full table can be scanned for exceptions.
+ */
+export function FigureCell({ figure, name, showExcluded = false }: FigureCellProps) {
+  const [open, setOpen] = useState(false);
+  // Hover and keyboard focus show the panel for as long as they last. A click pins it.
+  const pinned = useRef(false);
+  const justClosed = useRef(false);
+  const timer = useRef<number | undefined>(undefined);
+  const kind = STATUS_LAMP[figure.status];
+
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  const later = (next: boolean, delay: number) => {
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => {
+      if (next || !pinned.current) setOpen(next);
+    }, delay);
+  };
+
+  return (
+    <Popover.Root
+      open={open}
+      onOpenChange={(next) => {
+        window.clearTimeout(timer.current);
+        if (!next) {
+          pinned.current = false;
+          justClosed.current = true; // focus comes back to the button; do not reopen on it
+        }
+        setOpen(next);
+      }}
+    >
+      <Popover.Trigger asChild>
+        <button
+          type="button"
+          className={`figure figure--${figure.status}`}
+          aria-label={`${name}: ${figureText(figure)}, ${kind.word.toLowerCase()}. ${figure.reason}`}
+          onPointerEnter={(event) => {
+            if (event.pointerType === "mouse") later(true, 250);
+          }}
+          onPointerLeave={(event) => {
+            if (event.pointerType === "mouse") later(false, 150);
+          }}
+          onFocus={(event) => {
+            if (justClosed.current) return;
+            if (focusIsVisible(event.currentTarget)) later(true, 0);
+          }}
+          onBlur={() => {
+            justClosed.current = false;
+            later(false, 0);
+          }}
+          onClick={(event) => {
+            // Without this the click would close what the hover had just opened.
+            event.preventDefault();
+            window.clearTimeout(timer.current);
+            pinned.current = true;
+            setOpen(true);
+          }}
+        >
+          <span className="figure__main">
+            <span className="figure__value mono">{figureText(figure)}</span>
+            <LampGlyph tone={kind.tone} shape={kind.shape} />
+          </span>
+          {showExcluded && figure.excluded > 0 && (
+            <span className="figure__excluded">
+              leaves out {formatCount(figure.excluded)} of {formatCount(figure.cells)} cells
+            </span>
+          )}
+        </button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          className="popover"
+          side="bottom"
+          align="end"
+          sideOffset={6}
+          collisionPadding={12}
+          onOpenAutoFocus={(event) => {
+            if (!pinned.current) event.preventDefault();
+          }}
+          onPointerEnter={() => window.clearTimeout(timer.current)}
+          onPointerLeave={(event) => {
+            if (event.pointerType === "mouse") later(false, 150);
+          }}
+        >
+          <FigureFacts figure={figure} now={new Date()} />
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
+
+function focusIsVisible(element: Element): boolean {
+  try {
+    return element.matches(":focus-visible");
+  } catch {
+    return false; // an engine without the selector: the click path still works
+  }
+}

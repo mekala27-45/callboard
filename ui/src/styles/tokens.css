@@ -1,0 +1,120 @@
+/*
+ * Tokens. Color means state and nothing else. There is no brand color and primary buttons
+ * are ink. Each status pair is a text color on its own tint, checked at 4.5 to 1 or better.
+ * Lamp and series colors are checked at 3 to 1 or better against the card.
+ */
+
+:root {
+  color-scheme: light;
+
+  --surface: #f3f5f7;
+  --card: #ffffff;
+  --ink: #14181d;
+  --muted: #55606e;
+  --line: #d8dee5;
+  --control: #7b8794;
+  --focus: #1f5fd6;
+  --wash: #e9edf1;
+
+  --verified: #1b7a4b;
+  --verified-tint: #e3f4ea;
+  --unverified: #8a5a00;
+  --unverified-tint: #fff1cc;
+  --mismatch: #b3261e;
+  --mismatch-tint: #fde7e4;
+  --stale: #55606e;
+  --stale-tint: #e9edf1;
+  --info: #1f5fd6;
+  --info-tint: #e4edfc;
+
+  --series-1: #2457a6;
+  --series-2: #b4561e;
+  --series-3: #0f8a6e;
+  --series-4: #7b4fb5;
+  --series-5: #a8266a;
+  --series-6: #6f7f18;
+  --grid: #e6eaef;
+
+  --on-ink: #ffffff;
+  --shadow: 0 8px 24px rgb(20 24 29 / 16%);
+
+  --radius: 6px;
+  --font: "Schibsted Grotesk Variable", "Schibsted Grotesk", system-ui, sans-serif;
+  --mono: "DM Mono", ui-monospace, "SFMono-Regular", monospace;
+
+  --rail: 208px;
+  --row: 36px;
+}
+
+/* The dark values, once for a person who chose dark and once for a system that prefers it. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --surface: #0f1317;
+  --card: #171c22;
+  --ink: #e8ecf0;
+  --muted: #9aa5b1;
+  --line: #2a323b;
+  --control: #6b7785;
+  --focus: #7fb0ff;
+  --wash: #222a32;
+
+  --verified: #4cc38a;
+  --verified-tint: #12301f;
+  --unverified: #f0b429;
+  --unverified-tint: #3a2c05;
+  --mismatch: #ff7a6e;
+  --mismatch-tint: #3d1512;
+  --stale: #9aa5b1;
+  --stale-tint: #222a32;
+  --info: #7fb0ff;
+  --info-tint: #14233d;
+
+  --series-1: #5b8def;
+  --series-2: #d97538;
+  --series-3: #25a88f;
+  --series-4: #9c7be0;
+  --series-5: #d4488e;
+  --series-6: #95a71d;
+  --grid: #242c34;
+
+  --on-ink: #0f1317;
+  --shadow: 0 8px 24px rgb(0 0 0 / 50%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --surface: #0f1317;
+    --card: #171c22;
+    --ink: #e8ecf0;
+    --muted: #9aa5b1;
+    --line: #2a323b;
+    --control: #6b7785;
+    --focus: #7fb0ff;
+    --wash: #222a32;
+
+    --verified: #4cc38a;
+    --verified-tint: #12301f;
+    --unverified: #f0b429;
+    --unverified-tint: #3a2c05;
+    --mismatch: #ff7a6e;
+    --mismatch-tint: #3d1512;
+    --stale: #9aa5b1;
+    --stale-tint: #222a32;
+    --info: #7fb0ff;
+    --info-tint: #14233d;
+
+    --series-1: #5b8def;
+    --series-2: #d97538;
+    --series-3: #25a88f;
+    --series-4: #9c7be0;
+    --series-5: #d4488e;
+    --series-6: #95a71d;
+    --grid: #242c34;
+
+    --on-ink: #0f1317;
+    --shadow: 0 8px 24px rgb(0 0 0 / 50%);
+  }
+}

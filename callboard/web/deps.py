@@ -104,6 +104,7 @@ def current_viewer(request: Request, ctx: Ctx, db: Db) -> Viewer:
     person = person_for(db, request.cookies.get(COOKIE), ctx.clock.now())
     if person is None:
         raise unauthorized()
+    request.state.actor_id = person.id  # for the request log line: an id, never a name
     if request.method in UNSAFE and not same_origin(request, ctx):
         raise ApiError(403, "bad_origin", "This request did not come from the console.")
     return _viewer_for(db, person)
@@ -130,6 +131,7 @@ def machine(request: Request, ctx: Ctx) -> None:
     expected = ctx.settings.machine_token
     if scheme.lower() != "bearer" or not hmac.compare_digest(given.encode(), expected.encode()):
         raise unauthorized("A machine token is required.")
+    request.state.actor_id = "machine"
 
 
 def chaos_guard(ctx: Context) -> Callable[[Request], str]:

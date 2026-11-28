@@ -267,12 +267,17 @@ def test_the_logs_hold_identifiers_and_no_personal_data(
     stack.fault("youtube", "token_expiry", strength=2, minutes=5)
     stack.settle()
     stack.advance(timedelta(minutes=20))
-    sign_in(stack.console, "admin")
+    me = sign_in(stack.console, "admin")
     stack.console.get("/api/today")
     stack.console.post("/webhooks/links", content="{}", headers={"X-Delivery-Id": "d"})
     formatter = JsonFormatter()
     lines = "\n".join(formatter.format(record) for record in caplog.records)
     assert lines.count("\n") > 50
+    # A request line says who asked, by id. A request with no session says nobody.
+    asked = [line for line in lines.split("\n") if '"path":"/api/today"' in line]
+    assert asked and f'"actor_id":{me["id"]},' in asked[-1] + ","
+    refused = [line for line in lines.split("\n") if '"path":"/webhooks/links"' in line]
+    assert refused and '"actor_id":null' in refused[-1]
     with stack.ctx.sessions() as db:
         people = db.scalars(select(m.Person)).all()
         handles = set(db.scalars(select(m.Account.handle)))

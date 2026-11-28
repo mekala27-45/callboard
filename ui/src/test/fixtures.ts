@@ -1,0 +1,42 @@
+import type { CreatorDetail, Figure, Me, Meta, Portfolio, Systems, Today } from "../api/types";
+import creatorJson from "./fixtures/creator.json";
+import meJson from "./fixtures/me.json";
+import metaJson from "./fixtures/meta.json";
+import portfolioJson from "./fixtures/portfolio.json";
+import systemsJson from "./fixtures/systems.json";
+import todayJson from "./fixtures/today.json";
+
+// Cut from real answers of the service running the seeded demo agency. Every name and
+// handle in them is made up.
+export const me = meJson as Me;
+export const meta = metaJson as Meta;
+export const today = todayJson as unknown as Today;
+export const portfolio = portfolioJson as unknown as Portfolio;
+export const creator = creatorJson as unknown as CreatorDetail;
+export const systems = systemsJson as unknown as Systems;
+
+export function clone<T>(value: T): T {
+  return structuredClone(value);
+}
+
+export function figure(changes: Partial<Figure> = {}): Figure {
+  return {
+    value: 3473451,
+    unit: "usd_cents",
+    status: "verified",
+    reason: "Every cell is verified.",
+    source: "subscription statement",
+    period_start: "2026-11-21T05:00:00Z",
+    period_end: "2026-11-28T05:00:00Z",
+    timezone: "America/New_York",
+    basis: "net",
+    pulled_at: "2026-11-28T19:46:07Z",
+    run_id: 315,
+    cells: 1078,
+    excluded: 0,
+    exclusions: [],
+    estimate: null,
+    restated: false,
+    ...changes,
+  };
+}
