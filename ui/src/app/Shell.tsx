@@ -2,9 +2,8 @@ import * as Menu from "@radix-ui/react-dropdown-menu";
 import { NavLink, Outlet } from "react-router";
 
 import { label } from "../lib/format";
-import { useOpenAlerts } from "../pages/Alerts";
 import { Search } from "./Search";
-import { can, useMeta, useSession, useSignOut } from "./session";
+import { can, useMeta, useOpenAlerts, useSession, useSignOut } from "./session";
 import { useTheme, type Theme } from "./theme";
 
 interface Page {
@@ -16,6 +15,8 @@ interface Page {
 const PAGES: Page[] = [
   { to: "/", name: "Today", needs: "view_today" },
   { to: "/portfolio", name: "Portfolio", needs: "view_portfolio" },
+  { to: "/accounts", name: "Accounts", needs: "view_accounts" },
+  { to: "/health", name: "Health", needs: "view_health" },
   { to: "/systems", name: "Systems", needs: "view_systems" },
   { to: "/alerts", name: "Alerts", needs: "ack_alert" },
   { to: "/chaos", name: "Chaos", needs: "use_chaos" },

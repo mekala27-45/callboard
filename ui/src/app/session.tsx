@@ -1,9 +1,9 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
 
 import { api, ApiError } from "../api/client";
-import type { Me, Meta } from "../api/types";
+import type { AlertOut, Me, Meta } from "../api/types";
 import { ErrorNote, Loading } from "../ui/states";
 
 export function useSession() {
@@ -29,6 +29,17 @@ export function useMeta() {
  */
 export function can(me: Me | undefined, action: string): boolean {
   return me?.permissions.includes(action) ?? false;
+}
+
+/** The alerts that are open now. The navigation shows their count, the alerts page lists them. */
+export function useOpenAlerts(enabled: boolean) {
+  return useQuery({
+    queryKey: ["alerts", "live"],
+    queryFn: () => api.get<AlertOut[]>("/api/alerts", { state: "live" }),
+    enabled,
+    refetchInterval: 30_000,
+    placeholderData: keepPreviousData,
+  });
 }
 
 export function useSignOut() {

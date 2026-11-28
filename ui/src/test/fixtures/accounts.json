@@ -1,0 +1,153 @@
+{
+  "day": "2026-11-28",
+  "rows": [
+    {
+      "account_id": 1,
+      "handle": "maraellison_demo",
+      "platform": "instagram",
+      "creator_id": 1,
+      "creator": "Mara Ellison",
+      "primary": {
+        "id": 6,
+        "name": "Josie Park",
+        "out": true
+      },
+      "backup": {
+        "id": 8,
+        "name": "Lily Tran",
+        "out": false
+      },
+      "handoff_note": "",
+      "access_state": "ok",
+      "health_state": "ok",
+      "covered": true,
+      "cover": "The primary operator is out. The backup covers.",
+      "updated_at": "2026-11-28T20:59:53.286120Z"
+    },
+    {
+      "account_id": 2,
+      "handle": "mara.fitness_demo",
+      "platform": "instagram",
+      "creator_id": 1,
+      "creator": "Mara Ellison",
+      "primary": {
+        "id": 7,
+        "name": "Ben Okoro",
+        "out": false
+      },
+      "backup": {
+        "id": 9,
+        "name": "Sam Rivera",
+        "out": false
+      },
+      "handoff_note": "",
+      "access_state": "ok",
+      "health_state": "ok",
+      "covered": true,
+      "cover": "The primary operator is in.",
+      "updated_at": "2026-11-28T20:59:53.286120Z"
+    },
+    {
+      "account_id": 3,
+      "handle": "maraellison_demo",
+      "platform": "tiktok",
+      "creator_id": 1,
+      "creator": "Mara Ellison",
+      "primary": {
+        "id": 8,
+        "name": "Lily Tran",
+        "out": false
+      },
+      "backup": {
+        "id": 10,
+        "name": "Nia Coleman",
+        "out": false
+      },
+      "handoff_note": "",
+      "access_state": "ok",
+      "health_state": "banned",
+      "covered": true,
+      "cover": "The primary operator is in.",
+      "updated_at": "2026-11-28T20:59:53.286120Z"
+    },
+    {
+      "account_id": 31,
+      "handle": "linusachterberg_demo",
+      "platform": "instagram",
+      "creator_id": 4,
+      "creator": "Linus Achterberg",
+      "primary": {
+        "id": 6,
+        "name": "Josie Park",
+        "out": true
+      },
+      "backup": null,
+      "handoff_note": "",
+      "access_state": "ok",
+      "health_state": "ok",
+      "covered": false,
+      "cover": "The primary operator is out and there is no backup.",
+      "updated_at": "2026-11-28T20:59:53.286120Z"
+    },
+    {
+      "account_id": 186,
+      "handle": "juniper.gaming_demo",
+      "platform": "instagram",
+      "creator_id": 21,
+      "creator": "Juniper Sandbox",
+      "primary": {
+        "id": 6,
+        "name": "Josie Park",
+        "out": true
+      },
+      "backup": null,
+      "handoff_note": "",
+      "access_state": "ok",
+      "health_state": "ok",
+      "covered": false,
+      "cover": "The primary operator is out and there is no backup.",
+      "updated_at": "2026-11-28T20:59:53.286120Z"
+    }
+  ],
+  "next_cursor": null,
+  "total": 5,
+  "uncovered": 2,
+  "without_backup": 2,
+  "operators": [
+    {
+      "id": 7,
+      "name": "Ben Okoro",
+      "out": false,
+      "primary_for": 40,
+      "backup_for": 39
+    },
+    {
+      "id": 6,
+      "name": "Josie Park",
+      "out": true,
+      "primary_for": 40,
+      "backup_for": 39
+    },
+    {
+      "id": 8,
+      "name": "Lily Tran",
+      "out": false,
+      "primary_for": 40,
+      "backup_for": 38
+    },
+    {
+      "id": 10,
+      "name": "Nia Coleman",
+      "out": false,
+      "primary_for": 40,
+      "backup_for": 39
+    },
+    {
+      "id": 9,
+      "name": "Sam Rivera",
+      "out": false,
+      "primary_for": 40,
+      "backup_for": 39
+    }
+  ]
+}

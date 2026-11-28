@@ -33,15 +33,21 @@ function withParams(path: string, params?: Params): string {
   return query ? `${path}?${query}` : path;
 }
 
-async function send<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function send<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  extra: Record<string, string> = {},
+): Promise<T> {
   let response: Response;
   try {
     response = await fetch(path, {
       method,
       credentials: "same-origin",
-      headers: body === undefined ? { Accept: "application/json" } : {
+      headers: {
         Accept: "application/json",
-        "Content-Type": "application/json",
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        ...extra,
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
@@ -62,6 +68,8 @@ async function send<T>(method: string, path: string, body?: unknown): Promise<T>
 
 export const api = {
   get: <T>(path: string, params?: Params) => send<T>("GET", withParams(path, params)),
-  post: <T>(path: string, body: unknown = {}) => send<T>("POST", path, body),
+  /** `headers` carries an Idempotency-Key where a second press must not create a second row. */
+  post: <T>(path: string, body: unknown = {}, headers?: Record<string, string>) =>
+    send<T>("POST", path, body, headers),
   delete: <T>(path: string) => send<T>("DELETE", path),
 };

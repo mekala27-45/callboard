@@ -4,6 +4,81 @@
  */
 
 export interface paths {
+    "/api/absences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Absences
+         * @description Who is out today or will be. Past absences are not listed.
+         */
+        get: operations["absences_api_absences_get"];
+        put?: never;
+        /** Mark Out */
+        post: operations["mark_out_api_absences_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/absences/{absence_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Absence */
+        delete: operations["remove_absence_api_absences__absence_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Accounts */
+        get: operations["accounts_api_accounts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/reassign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reassign
+         * @description Change the primary, the backup or both for one account or many. All or nothing.
+         */
+        post: operations["reassign_api_accounts_reassign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/alerts": {
         parameters: {
             query?: never;
@@ -100,6 +175,75 @@ export interface paths {
         get: operations["creator_detail_api_creators__creator_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/health-incidents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Incidents */
+        get: operations["incidents_api_health_incidents_get"];
+        put?: never;
+        /** Open Incident */
+        post: operations["open_incident_api_health_incidents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/health-incidents/{incident_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Incident */
+        get: operations["incident_api_health_incidents__incident_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/health-incidents/{incident_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move */
+        post: operations["move_api_health_incidents__incident_id__move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/health-incidents/{incident_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Note */
+        post: operations["add_note_api_health_incidents__incident_id__notes_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -496,6 +640,49 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AbsenceIn */
+        AbsenceIn: {
+            /**
+             * First Day
+             * Format: date
+             */
+            first_day: string;
+            /**
+             * Last Day
+             * Format: date
+             */
+            last_day: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Person Id */
+            person_id: number;
+        };
+        /** AbsenceOut */
+        AbsenceOut: {
+            /**
+             * First Day
+             * Format: date
+             */
+            first_day: string;
+            /** Id */
+            id: number;
+            /**
+             * Last Day
+             * Format: date
+             */
+            last_day: string;
+            /** Note */
+            note: string;
+            /** Person */
+            person: string;
+            /** Person Id */
+            person_id: number;
+            /** Uncovered Accounts */
+            uncovered_accounts: number;
+        };
         /** AccountOut */
         AccountOut: {
             /** Access State */
@@ -524,6 +711,56 @@ export interface components {
             ref: string;
             /** Unconfirmed 7D */
             unconfirmed_7d: number;
+        };
+        /** AccountRow */
+        AccountRow: {
+            /** Access State */
+            access_state: string;
+            /** Account Id */
+            account_id: number;
+            backup: components["schemas"]["PersonOnDay"] | null;
+            /** Cover */
+            cover: string;
+            /** Covered */
+            covered: boolean;
+            /** Creator */
+            creator: string;
+            /** Creator Id */
+            creator_id: number;
+            /** Handle */
+            handle: string;
+            /** Handoff Note */
+            handoff_note: string;
+            /** Health State */
+            health_state: string;
+            /** Platform */
+            platform: string;
+            primary: components["schemas"]["PersonOnDay"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** AccountsPage */
+        AccountsPage: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Next Cursor */
+            next_cursor: number | null;
+            /** Operators */
+            operators: components["schemas"]["Operator"][];
+            /** Rows */
+            rows: components["schemas"]["AccountRow"][];
+            /** Total */
+            total: number;
+            /** Uncovered */
+            uncovered: number;
+            /** Without Backup */
+            without_backup: number;
         };
         /** AlertBrief */
         AlertBrief: {
@@ -894,6 +1131,126 @@ export interface components {
             /** Refused */
             refused: number;
         };
+        /** IncidentBrief */
+        IncidentBrief: {
+            /** Account Id */
+            account_id: number;
+            /** Creator */
+            creator: string;
+            /** Creator Id */
+            creator_id: number;
+            /** Ended At */
+            ended_at: string | null;
+            /** Follow Up Due */
+            follow_up_due: string | null;
+            /** Handle */
+            handle: string;
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Overdue */
+            overdue: boolean;
+            /** Owner */
+            owner: string;
+            /** Platform */
+            platform: string;
+            /** State */
+            state: string;
+            /** Summary */
+            summary: string;
+        };
+        /** IncidentCounts */
+        IncidentCounts: {
+            /** Active */
+            active: number;
+            /** Ended */
+            ended: number;
+            /** Overdue */
+            overdue: number;
+        };
+        /** IncidentDetail */
+        IncidentDetail: {
+            /** Account Id */
+            account_id: number;
+            /** Creator */
+            creator: string;
+            /** Creator Id */
+            creator_id: number;
+            /** Ended At */
+            ended_at: string | null;
+            /** Follow Up Due */
+            follow_up_due: string | null;
+            /** Handle */
+            handle: string;
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Moves */
+            moves: string[];
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Opened By */
+            opened_by: string;
+            /** Overdue */
+            overdue: boolean;
+            /** Owner */
+            owner: string;
+            /** Platform */
+            platform: string;
+            /** Platform Reference */
+            platform_reference: string | null;
+            /** State */
+            state: string;
+            /** Summary */
+            summary: string;
+            /** Timeline */
+            timeline: components["schemas"]["TimelineEntry"][];
+        };
+        /** IncidentIn */
+        IncidentIn: {
+            /** Account Id */
+            account_id: number;
+            /** Follow Up Due */
+            follow_up_due?: string | null;
+            kind: components["schemas"]["IncidentKind"];
+            /** Platform Reference */
+            platform_reference?: string | null;
+            /** Summary */
+            summary: string;
+        };
+        /**
+         * IncidentKind
+         * @enum {string}
+         */
+        IncidentKind: "warning" | "restriction" | "ban" | "access_failure" | "security";
+        /**
+         * IncidentState
+         * @enum {string}
+         */
+        IncidentState: "open" | "appeal_sent" | "waiting_on_platform" | "waiting_on_creator" | "recovered" | "replaced" | "closed";
+        /** IncidentsPage */
+        IncidentsPage: {
+            counts: components["schemas"]["IncidentCounts"];
+            /** Next Cursor */
+            next_cursor: number | null;
+            /** Rows */
+            rows: components["schemas"]["IncidentBrief"][];
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+        };
         /** IntegrationOut */
         IntegrationOut: {
             /** Backup */
@@ -994,6 +1351,34 @@ export interface components {
             /** Source */
             source: string;
         };
+        /** MoveIn */
+        MoveIn: {
+            /** Follow Up Due */
+            follow_up_due?: string | null;
+            /** Note */
+            note: string;
+            /** Platform Reference */
+            platform_reference?: string | null;
+            to: components["schemas"]["IncidentState"];
+        };
+        /** NoteIn */
+        NoteIn: {
+            /** Body */
+            body: string;
+        };
+        /** Operator */
+        Operator: {
+            /** Backup For */
+            backup_for: number;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Out */
+            out: boolean;
+            /** Primary For */
+            primary_for: number;
+        };
         /** OperatorLoad */
         OperatorLoad: {
             /** Accounts */
@@ -1019,6 +1404,15 @@ export interface components {
             name: string;
             /** Role */
             role: string;
+        };
+        /** PersonOnDay */
+        PersonOnDay: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Out */
+            out: boolean;
         };
         /**
          * Platform
@@ -1100,6 +1494,33 @@ export interface components {
             ready: boolean;
             /** Scheduler Seconds */
             scheduler_seconds: number | null;
+        };
+        /** ReassignIn */
+        ReassignIn: {
+            /** Account Ids */
+            account_ids: number[];
+            /** Backup Id */
+            backup_id?: number | null;
+            /**
+             * Clear Backup
+             * @default false
+             */
+            clear_backup: boolean;
+            /** Handoff Note */
+            handoff_note: string;
+            /** Primary Id */
+            primary_id?: number | null;
+        };
+        /** Reassigned */
+        Reassigned: {
+            /** Changed */
+            changed: number;
+            /** Message */
+            message: string;
+            /** Ok */
+            ok: boolean;
+            /** Uncovered Today */
+            uncovered_today: number;
         };
         /** Received */
         Received: {
@@ -1297,6 +1718,24 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** TimelineEntry */
+        TimelineEntry: {
+            /** Actor */
+            actor: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Body */
+            body: string;
+            /** From State */
+            from_state: string | null;
+            /** Kind */
+            kind: string;
+            /** To State */
+            to_state: string | null;
+        };
         /** Today */
         Today: {
             /** Alerts */
@@ -1323,6 +1762,8 @@ export interface components {
             due: components["schemas"]["CadenceItem"][];
             /** Gaps */
             gaps: components["schemas"]["CoverageGap"][];
+            /** Incidents */
+            incidents: components["schemas"]["IncidentBrief"][];
             /** Missed */
             missed: components["schemas"]["CadenceItem"][];
             /** Timezone */
@@ -1363,6 +1804,257 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    absences_api_absences_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbsenceOut"][];
+                };
+            };
+            /** @description Some fields need another look. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Refused, with a code and a message. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Failed on our side. Quote the request id. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    mark_out_api_absences_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AbsenceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbsenceOut"];
+                };
+            };
+            /** @description Some fields need another look. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Refused, with a code and a message. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Failed on our side. Quote the request id. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    remove_absence_api_absences__absence_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                absence_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Some fields need another look. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Refused, with a code and a message. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Failed on our side. Quote the request id. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    accounts_api_accounts_get: {
+        parameters: {
+            query?: {
+                day?: string | null;
+                operator?: number | null;
+                platform?: components["schemas"]["Platform"] | null;
+                creator_id?: number | null;
+                cover?: "all" | "uncovered" | "no_backup";
+                cursor?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountsPage"];
+                };
+            };
+            /** @description Some fields need another look. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Refused, with a code and a message. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Failed on our side. Quote the request id. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    reassign_api_accounts_reassign_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReassignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reassigned"];
+                };
+            };
+            /** @description Some fields need another look. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Refused, with a code and a message. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Failed on our side. Quote the request id. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     alerts_api_alerts_get: {
         parameters: {
             query?: {
@@ -1627,6 +2319,267 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CreatorDetail"];
+                };
+            };
+            /** @description Some fields need another look. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Refused, with a code and a message. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Failed on our side. Quote the request id. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    incidents_api_health_incidents_get: {
+        parameters: {
+            query?: {
+                show?: "active" | "overdue" | "ended" | "all";
+                kind?: components["schemas"]["IncidentKind"] | null;
+                account_id?: number | null;
+                cursor?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentsPage"];
+                };
+            };
+            /** @description Some fields need another look. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Refused, with a code and a message. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Failed on our side. Quote the request id. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    open_incident_api_health_incidents_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IncidentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentDetail"];
+                };
+            };
+            /** @description Some fields need another look. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Refused, with a code and a message. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Failed on our side. Quote the request id. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    incident_api_health_incidents__incident_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentDetail"];
+                };
+            };
+            /** @description Some fields need another look. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Refused, with a code and a message. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Failed on our side. Quote the request id. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    move_api_health_incidents__incident_id__move_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentDetail"];
+                };
+            };
+            /** @description Some fields need another look. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Refused, with a code and a message. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Failed on our side. Quote the request id. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    add_note_api_health_incidents__incident_id__notes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentDetail"];
                 };
             };
             /** @description Some fields need another look. */

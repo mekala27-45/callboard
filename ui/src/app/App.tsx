@@ -4,24 +4,26 @@ import type { ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 
 import { ApiError } from "../api/client";
-import { AlertsPage } from "../pages/Alerts";
-import { ChaosPage } from "../pages/Chaos";
 import { NotFoundPage } from "../pages/NotFound";
 import { PortfolioPage } from "../pages/Portfolio";
-import { RunbookPage } from "../pages/Runbook";
 import { SignInPage } from "../pages/SignIn";
-import { SystemsPage } from "../pages/Systems";
 import { TodayPage } from "../pages/Today";
 import { NoticeProvider } from "../ui/Notice";
 import { Loading } from "../ui/states";
 import { can, RequireSession, useSession } from "./session";
 import { Shell } from "./Shell";
 
-// The creator page is the only one that draws charts. Loading it on demand keeps the chart
-// library out of the first download.
-const CreatorPage = lazy(() =>
-  import("../pages/Creator").then((module) => ({ default: module.CreatorPage })),
-);
+// The first download holds what everyone opens first: the sign in, the board for today and
+// the portfolio. Every other page loads when it is opened. The creator page matters most,
+// because it brings the chart library with it.
+const CreatorPage = lazy(() => import("../pages/Creator").then((m) => ({ default: m.CreatorPage })));
+const AccountsPage = lazy(() => import("../pages/Accounts").then((m) => ({ default: m.AccountsPage })));
+const HealthPage = lazy(() => import("../pages/Health").then((m) => ({ default: m.HealthPage })));
+const IncidentPage = lazy(() => import("../pages/Incident").then((m) => ({ default: m.IncidentPage })));
+const SystemsPage = lazy(() => import("../pages/Systems").then((m) => ({ default: m.SystemsPage })));
+const AlertsPage = lazy(() => import("../pages/Alerts").then((m) => ({ default: m.AlertsPage })));
+const RunbookPage = lazy(() => import("../pages/Runbook").then((m) => ({ default: m.RunbookPage })));
+const ChaosPage = lazy(() => import("../pages/Chaos").then((m) => ({ default: m.ChaosPage })));
 
 export function makeQueryClient(): QueryClient {
   const client: QueryClient = new QueryClient({
@@ -64,7 +66,11 @@ function Needs({ action, children }: { action: string; children: ReactNode }) {
 }
 
 function guarded(action: string, page: ReactNode) {
-  return <Needs action={action}>{page}</Needs>;
+  return (
+    <Needs action={action}>
+      <Suspense fallback={<Loading what="the page" />}>{page}</Suspense>
+    </Needs>
+  );
 }
 
 export function AppRoutes() {
@@ -88,6 +94,9 @@ export function AppRoutes() {
             </Suspense>
           }
         />
+        <Route path="accounts" element={guarded("view_accounts", <AccountsPage />)} />
+        <Route path="health" element={guarded("view_health", <HealthPage />)} />
+        <Route path="health/:incidentId" element={guarded("view_health", <IncidentPage />)} />
         <Route path="systems" element={guarded("view_systems", <SystemsPage />)} />
         <Route path="alerts" element={guarded("ack_alert", <AlertsPage />)} />
         <Route path="runbooks/:key" element={guarded("ack_alert", <RunbookPage />)} />
