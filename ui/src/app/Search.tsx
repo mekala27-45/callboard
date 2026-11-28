@@ -62,7 +62,7 @@ export function Search() {
 
   const showList = open && query.length >= 2;
   return (
-    <div className="search">
+    <div className="search" role="search">
       <label className="sr-only" htmlFor={`${listId}-input`}>
         Search creators, handles and people
       </label>

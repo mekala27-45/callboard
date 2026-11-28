@@ -1,5 +1,5 @@
 import * as Popover from "@radix-ui/react-popover";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import type { Figure } from "../api/types";
 import {
@@ -53,6 +53,12 @@ function periodDays(figure: Figure): [string, string] {
   return [first, last];
 }
 
+/** A number added up across platforms draws on several sources. Each one is named. */
+function sourceText(source: string): string {
+  if (source === "none") return "Nothing pulled yet";
+  return source.split(", ").map(label).join(", ");
+}
+
 export function figureText(figure: Figure): string {
   return figure.value === null ? "no data" : formatValue(figure.value, figure.unit);
 }
@@ -61,6 +67,7 @@ export function figureText(figure: Figure): string {
 export function FigureFacts({ figure, now }: { figure: Figure; now: Date }) {
   const [first, last] = periodDays(figure);
   const kind = STATUS_LAMP[figure.status];
+  const listId = useId();
   return (
     <div className="facts">
       <div className="facts__head">
@@ -70,7 +77,7 @@ export function FigureFacts({ figure, now }: { figure: Figure; now: Date }) {
       <p className="facts__reason">{figure.reason}</p>
       <dl className="facts__list">
         <dt>Source</dt>
-        <dd>{figure.source === "none" ? "Nothing pulled yet" : label(figure.source)}</dd>
+        <dd>{sourceText(figure.source)}</dd>
         <dt>Period</dt>
         <dd>{formatRange(first, last)}</dd>
         <dt>Time zone</dt>
@@ -93,8 +100,11 @@ export function FigureFacts({ figure, now }: { figure: Figure; now: Date }) {
       </dl>
       {figure.exclusions.length > 0 && (
         <div className="facts__block">
-          <h3>Left out of this number</h3>
-          <ul>
+          {/* Not a heading: the panel opens on any page, under any heading level. */}
+          <p className="facts__title" id={listId}>
+            Left out of this number
+          </p>
+          <ul aria-labelledby={listId}>
             {figure.exclusions.map((exclusion) => (
               <li key={`${exclusion.status}:${exclusion.reason}`}>
                 <LampGlyph
@@ -168,6 +178,19 @@ function CompleteFigure({
   const justClosed = useRef(false);
   const timer = useRef<number | undefined>(undefined);
   const kind = STATUS_LAMP[figure.status];
+  const leftOut =
+    showExcluded && figure.excluded > 0
+      ? `leaves out ${formatCount(figure.excluded)} of ${formatCount(figure.cells)} cells`
+      : null;
+  const estimate =
+    showEstimate && figure.excluded > 0 && figure.estimate !== null
+      ? formatValue(figure.estimate, figure.unit)
+      : null;
+  // Everything drawn on the button is also in its name, in the same order, so that a person
+  // who speaks to the screen can say what they read.
+  const drawn = [figureText(figure), leftOut, estimate === null ? null : `estimate ${estimate}`]
+    .filter((part) => part !== null)
+    .join(", ");
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -194,7 +217,7 @@ function CompleteFigure({
         <button
           type="button"
           className={`figure figure--${figure.status}`}
-          aria-label={`${name}: ${figureText(figure)}, ${kind.word.toLowerCase()}. ${figure.reason}`}
+          aria-label={`${name}: ${drawn}, ${kind.word.toLowerCase()}. ${figure.reason}`}
           onPointerEnter={(event) => {
             if (event.pointerType === "mouse") later(true, 250);
           }}
@@ -221,21 +244,28 @@ function CompleteFigure({
             <span className="figure__value mono">{figureText(figure)}</span>
             <LampGlyph tone={kind.tone} shape={kind.shape} />
           </span>
-          {showExcluded && figure.excluded > 0 && (
-            <span className="figure__excluded">
-              leaves out {formatCount(figure.excluded)} of {formatCount(figure.cells)} cells
-            </span>
+          {/* The spaces are not drawn. They keep the words apart for anything that reads the
+              button as text, such as a checker that compares it with the name. */}
+          {leftOut !== null && (
+            <>
+              {" "}
+              <span className="figure__excluded">{leftOut}</span>
+            </>
           )}
-          {showEstimate && figure.excluded > 0 && figure.estimate !== null && (
-            <span className="figure__excluded">
-              estimate <span className="mono">{formatValue(figure.estimate, figure.unit)}</span>
-            </span>
+          {estimate !== null && (
+            <>
+              {" "}
+              <span className="figure__excluded">
+                estimate <span className="mono">{estimate}</span>
+              </span>
+            </>
           )}
         </button>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
           className="popover"
+          aria-label={`${name}: where it comes from`}
           side="bottom"
           align="end"
           sideOffset={6}

@@ -6,7 +6,7 @@ A vendor refused our credentials, and one refresh of the token did not help. Pul
 
 ## Check first
 
-1. Systems page, the integration tile: read the last error and when the last good pull was.
+1. Systems page, the row of the integration: read the last error and when the last good pull was.
 2. Was a credential rotated or revoked on the vendor side today?
 3. Is the vendor having an outage? If yes, wait for it to end before reconnecting.
 
@@ -19,7 +19,7 @@ Reconnect also queues the pulls for that integration, so there is nothing else t
 
 ## Verify
 
-- The tile says ok and shows a new last good pull.
+- The row says OK and shows a new last good pull.
 - This alert resolves by itself within a minute.
 - Today no longer says cannot confirm for those accounts after the next posts pull.
 

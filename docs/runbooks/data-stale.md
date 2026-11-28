@@ -8,9 +8,9 @@ The board already protects people from this. Today shows cannot confirm, not mis
 
 ## Check first
 
-1. Systems page, the integration tile for that platform. A state other than ok explains it.
+1. Systems page, the row of the integration for that platform. A state other than OK explains it.
 2. Schedules: did the posts pull or the metrics pull for that platform run, and how did it end?
-3. Is the vendor rate limiting us? The tile shows until when we were asked to wait.
+3. Is the vendor rate limiting us? The row shows until when we were asked to wait.
 
 ## Fix
 

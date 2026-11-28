@@ -19,6 +19,7 @@ import { FigureCell } from "../ui/Figure";
 import { Lamp, STATUS_LAMP, stateLamp } from "../ui/Lamp";
 import { LampKey } from "../ui/LampKey";
 import { PageHead } from "../ui/PageHead";
+import { TableWrap } from "../ui/TableWrap";
 import { PeriodPicker } from "../ui/PeriodPicker";
 import { Empty, ErrorNote, Loading } from "../ui/states";
 
@@ -216,7 +217,7 @@ export function PortfolioPage() {
       {data.rows.length === 0 ? (
         <Empty>No creator matches these filters. Choose another manager or platform.</Empty>
       ) : (
-        <div className={`tablewrap${portfolio.isPlaceholderData ? " tablewrap--waiting" : ""}`}>
+        <TableWrap label="The portfolio by creator" waiting={portfolio.isPlaceholderData}>
           <table className="table table--figures">
             <caption className="sr-only">
               Roll up by creator for {formatRange(data.first, data.last)}
@@ -297,7 +298,7 @@ export function PortfolioPage() {
               })}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
       )}
 
       <LampKey />

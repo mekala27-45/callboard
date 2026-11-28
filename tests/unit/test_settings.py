@@ -41,6 +41,14 @@ def test_the_host_address_is_used_when_no_address_is_set() -> None:
     assert settings.secure_cookies is True
 
 
+def test_a_local_instance_on_another_port_knows_its_own_address() -> None:
+    # The Origin check compares a write with this address. It has to follow the port.
+    assert load_settings(BASE).public_base_url == "http://127.0.0.1:8000"
+    assert load_settings({**BASE, "PORT": "8001"}).public_base_url == "http://127.0.0.1:8001"
+    named = load_settings({**BASE, "PORT": "8001", "PUBLIC_BASE_URL": "http://board.test"})
+    assert named.public_base_url == "http://board.test"
+
+
 def test_the_processes_reach_each_other_inside_the_container() -> None:
     hosted = load_settings(
         {**BASE, "RENDER_EXTERNAL_URL": "https://callboard.example", "PORT": "10000"}

@@ -8,6 +8,7 @@ status is. The interface has the same shape, generated from this one.
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Literal
@@ -80,16 +81,16 @@ class Tally:
         pulled_at: datetime | None,
         run_id: int | None,
         restated: bool,
-        source: str,
+        sources: Iterable[str],
     ) -> None:
         """One group of cells that share a status and a reason. `value` is their sum and
-        `known` is how many of them hold a value at all."""
+        `known` is how many of them hold a value at all. `sources` names every source the
+        group draws on: followers across five platforms come from five vendors, not one."""
         self.cells += cells
         self.estimate += value
         self.known += known
         self.restated = self.restated or restated
-        if source != "none":
-            self.sources.add(source)
+        self.sources.update(source for source in sources if source != "none")
         if pulled_at is not None and (self.pulled_at is None or pulled_at > self.pulled_at):
             self.pulled_at = pulled_at
             self.run_id = run_id
@@ -130,7 +131,7 @@ class Tally:
         else:
             status = exclusions[0].status
             reason = (
-                f"Leaves out {left_out} of {self.cells} cells. {exclusions[0].reason}"
+                f"Leaves out {left_out:,} of {self.cells:,} cells. {exclusions[0].reason}"
                 if self.cells > 1
                 else exclusions[0].reason
             )

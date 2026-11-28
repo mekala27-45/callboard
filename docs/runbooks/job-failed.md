@@ -7,7 +7,7 @@ The same job has failed three times, or it has used all five attempts and is now
 ## Check first
 
 1. Systems page, Runs: find the job by its type and read the error of the last run.
-2. Is the error about a vendor (a 5xx, a timeout)? Then look at that integration tile.
+2. Is the error about a vendor (a 5xx, a timeout)? Then look at the row of that integration.
 3. Is the error the same on every attempt? A different error each time points at the vendor. The same error points at our code or our data.
 
 ## Fix

@@ -1,9 +1,173 @@
 # Callboard
 
-The daily operations board for a fictional creator agency.
+The daily operations board for a creator agency. It answers three questions an operations lead asks every morning: what is due today, what was missed, and which numbers on the page can be trusted.
 
-One rule holds it together: a number is either verified against its controlling source, or it says that it is not. Never silently wrong.
+The agency is made up. Kestrel Lane Creators has 22 creators, 200 accounts on five platforms, three account managers and five operators. The platforms are simulated too, so every failure can be repeated on purpose. Demo data. Fictional agency. Every handle ends in `_demo`.
 
-This README grows with the build. `BUILD_STATE.md` says which step is done and what comes next.
+![The board for today](docs/screenshots/today.png)
 
-Demo data. Fictional agency.
+## Live
+
+The live address goes here with the first deploy. `BUILD_STATE.md` says where that stands.
+
+Sign in takes one press. Each demo role sees a different console.
+
+| Role | Sign in as | Sees |
+| --- | --- | --- |
+| Ops manager | Dana Whitlock | Every creator and every system. Runs jobs, reconnects integrations. |
+| Account manager | Marcus Bell | Their own creators, with revenue. |
+| Operator | Josie Park | The accounts they post for. No revenue. |
+| Finance | Grace Keller | Revenue and reconciliation. No integrations. |
+| Admin | Avery Lindholm | Everything, and the fault switches. |
+
+## The one rule
+
+A number is either verified against its controlling source, or it says that it is not. Never silently wrong.
+
+In the product that means:
+
+- Every figure carries its source, its period, its time zone, gross or net, the time it was pulled and its status. The service cannot build a figure without them, and the interface refuses to draw one that arrives without them.
+- Revenue is verified against the daily statement of the subscription platform. Link clicks are verified against the daily count of the link service. Followers and views come from the platform itself, and a day counts once the platform has stopped adjusting it or the pull is less than 26 hours old.
+- A total adds up verified cells only and says how many it leaves out. What the rest would add is offered beside it, labeled as an estimate.
+- A planned post is called missed only when the posting data is fresh enough to know. Otherwise the board says cannot confirm.
+
+![A number opened](docs/screenshots/figure.png)
+
+The test of the rule is `tests/property/test_invariant.py`. It runs random schedules of faults against the whole pipeline: duplicates, drops, reordering, delays, rate limits, expired tokens, failed pages, schema changes, downtime and late statements. After every step it checks three things against the truth tables of the simulated vendors, which the console never reads:
+
+1. a cell marked verified equals the truth
+2. a total marked verified equals the sum of the truth of its cells
+3. when nothing is lost for good, every cell reaches verified once the system is quiet
+
+200 schedules run on every pull request and 2000 every night. The seed prints on failure.
+
+## A two minute tour
+
+1. Sign in as Dana Whitlock. **Today** lists the posts that are due, by account and format, with the reason for each state. The table at the top shows the load of each operator, and beside it the accounts with no backup.
+2. Open **Portfolio**. Press any number. The panel says where it comes from and whether it is verified. Change the period, then look at the address: every filter lives there, so a view can be sent to someone.
+3. Open a creator. The charts draw one point per day. A day that is not verified is drawn hollow, a day with no figure leaves a gap, and every chart has its table.
+4. Sign out, then sign in as Avery Lindholm. Open **Chaos** and press **Run the full drill**. Five vendors break in five different ways.
+5. Open **Systems**. Within half a minute YouTube says needs reconnect, Instagram says degraded, and the webhook table counts the duplicates. Revenue has not changed.
+6. Open **Alerts**. Two alerts wait for a person, each with an owner, a backup and a runbook. Follow the runbook for YouTube: wait for the fault to clear, press **Reconnect**, and watch the alert resolve itself.
+
+![Systems during the drill](docs/screenshots/systems-broken.png)
+
+![Alerts during the drill](docs/screenshots/alerts.png)
+
+More pictures are in `docs/screenshots/`: a creator page, the chaos page, a runbook, the dark theme and the board at phone width.
+
+## How it works
+
+One container runs three processes: the web service, a worker with a job queue in Postgres, and the emitter of the simulated vendors. One Postgres holds two schemas. `app` is the console. `upstream` is the vendor side, and nothing in the console reads it: the connectors reach the vendors over HTTP with tokens, pages, rate limits and signed webhooks, the way they would reach a real one.
+
+- A webhook is written to the inbox before anything else. The same delivery five times has one effect, and deliveries in any order give the same state.
+- Jobs are leased. Two workers never run one job, an expired lease is taken over, and a job that keeps failing ends as a dead job that a person can replay.
+- Every schedule, alert rule and integration has an owner and a backup, and every alert has a runbook. They are rows in the database, shown on the Systems page.
+- Every access decision is made by the service, from the session. A creator outside the scope of a role answers 404.
+
+`docs/environments.md` has the settings, the deploy path and what to do when a secret changes. `docs/decisions/` has one short record for each choice that was not obvious. `docs/runbooks/` has one page per alert rule.
+
+## How it was built
+
+I built this with the help of an AI coding assistant (Claude Code), from a written plan of nineteen steps. The rules the assistant works under are in `AGENTS.md`. Every change went through a pull request with green CI, and the commits carry the co author line. I answer for every line that is merged.
+
+Tests alone did not find everything. Each of these came from running the real processes or from looking at real pages, and each has a test now.
+
+| Found by | What was wrong |
+| --- | --- |
+| The first start of the real processes | Every job failed with "No handler is registered". The worker file was loaded twice. 217 tests had passed, because all of them drove the worker as an object. |
+| The same start | The worker started before the web process was listening. |
+| Measuring with ninety days loaded | A thirty day roll up took 400 ms. The planner sorted the whole cell table on disk. It takes 49 ms since migration 0005. |
+| Measuring memory | The supervisor used 98 MB because it imported the boot code. It uses 16 MB now. |
+| Timing the property test | Every roll up took 0.6 s on sixty cells. Postgres compiled each query before running it. With that off for the connection it takes milliseconds. |
+| A test on a clock that stands still | A repair that finished in the same instant as its deadline carried no restated mark. |
+| The full drill on the real page | The duplicates fault showed no duplicates, because no sale fell into its three minutes. |
+| The same drill | A dead letter in a shape nobody can read could never be closed. |
+| axe in a real browser | Four accessibility faults that the unit tests had not seen. |
+| Reading a screenshot for this page | A total across five platforms named one platform as its source. |
+| The browser tests in CI, on a slower machine | Press a tab, pick a filter at once, and the tab was gone from the address. |
+| The same run, with the history still loading | One of the four accessibility fixes was incomplete. It had only been checked on a page where every number was verified. |
+| The container log of that run | A browser that left in the middle of a request was logged as a server error, twice. |
+
+By hand at this version: the accounts on the host and on the database, the secrets, and the deploy. The second phase ends with five issues labeled `owner`. Those are changes I make without the assistant.
+
+## Run it locally
+
+You need Python 3.12 or newer with `uv`, Node 22 with `pnpm`, and an empty Postgres 16 database.
+
+```
+cp .env.example .env
+```
+
+Fill in the three random values and the address of the database. Then:
+
+```
+cd ui && pnpm install && pnpm build && cd ..
+uv run --env-file .env python -m callboard.supervisor
+```
+
+That migrates, seeds the agency, makes ninety days of history on the vendor side and starts the three processes. Open http://127.0.0.1:8000. The first load of the history through the connectors takes about eight minutes. Until it is done, older days say that they are not verified yet.
+
+## Tests
+
+```
+uv run pytest -m "not e2e and not property"     # unit, integration, contract, security
+uv run pytest -m property                       # the one rule under random faults
+cd ui && pnpm test                              # the interface
+BASE_URL=http://127.0.0.1:8000 uv run pytest -m e2e    # a real browser against a running service
+python3 scripts/smoke.py --base-url http://127.0.0.1:8000
+```
+
+| Suite | What it pins |
+| --- | --- |
+| Unit | Day boundaries across both clock changes, money math, the cadence states, the permission matrix, the rules of the repository itself. |
+| Integration | On a real Postgres: one effect for a repeated delivery, the same state for any order, leases, retry and dead letters, every migration up and down. |
+| Contract | Each connector against each fault of the simulator. |
+| Property | The one rule, as described above. |
+| Security | No route answers without a session, scope answers 404, a foreign origin and a bad signature are refused, the logs hold identifiers and no personal data. |
+| End to end | Sign in per role, the board, a number opened, every page through axe at 1440 and 390 px in both themes, one vendor broken and brought back. |
+| Smoke | Any address: health, the release, sign in, one roll up with the whole contract on every figure, freshness, sign out. One line per check. |
+
+CI runs all of it on every pull request. The image job builds the container, starts it on an empty database the way the host does, and runs the smoke test and the browser tests against it. CI also checks the licence of every dependency against an allow list, scans every commit for secrets, and warns about known vulnerabilities.
+
+## Deploy
+
+One web service on Render from `render.yaml`, and one Postgres on Supabase. A merge to `main` deploys, and only after every check on that commit has passed. The new container migrates under a lock before it takes traffic. To roll back, revert the merge.
+
+An outside monitor, a GitHub Actions workflow, runs the smoke test against the live address every fifteen minutes. It opens one issue labeled `incident` when the check fails, closes it on recovery, and posts every result to the console, so the Systems page shows uptime as seen from outside.
+
+## Monthly cost
+
+| Item | Dollars a month |
+| --- | --- |
+| Render web service, 0.5 CPU and 512 MB | 7 |
+| Supabase Postgres, free plan | 0 |
+| GitHub Actions on a public repository | 0 |
+| Total | 7 |
+
+The free database plan has no automatic backup. A nightly dump is part of the second phase.
+
+## What is not built
+
+At version 0.1.0 the first of two phases is done. `BUILD_STATE.md` has the list of steps. Not built yet:
+
+- The pages for account ownership, absences and account health incidents.
+- Reports and exports, and the sync to a spreadsheet.
+- The AI layer: triage notes and the weekly readout. Nothing in this version calls a model.
+- The migration from the legacy script.
+- The statement job that downloads through a browser. The portal change fault is accepted by the simulator and has nothing to move until that portal exists.
+- The rollback drill, the backup and restore drill, and row level security in the database.
+- Runbooks for a lost database, a host that is down, a bad deploy, a leaked secret and a model outage. The ten alert rules that exist each have theirs.
+- The handoff page, the operator guide, the data dictionary and the architecture page.
+
+Left out on purpose:
+
+| Not built | Why |
+| --- | --- |
+| Real platform connections | They need business review and real creator accounts. The simulator makes every failure repeatable. |
+| Reading any real site by automation | It is against the terms of those sites. |
+| Content tools and fan chat tools | A different product. |
+| Payments and invoices | Moving money adds risk and shows nothing here. |
+| A phone application | The console is a desk tool. It stays usable at phone width. |
+| Microservices, Kubernetes, a message broker | One service and one database are easier to support. |
+| Real email | Alerts stay in the console and one optional webhook. |

@@ -3,14 +3,16 @@ from __future__ import annotations
 import contextlib
 import logging
 import time
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator
 from pathlib import Path
 
 import anyio.to_thread
-from fastapi import FastAPI, Request, Response
+from fastapi import FastAPI, Response
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.datastructures import MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from callboard import __version__
 from callboard.context import Context
@@ -31,6 +33,56 @@ NOT_INTERFACE = ("api/", "webhooks/", "upstream/", "healthz", "readyz", "status"
 # Requests run in threads and nearly every one needs a database connection. The pool lends
 # five at most, so a larger crowd of threads would only stand in line for it.
 REQUEST_THREADS = 8
+QUIET_PATHS = ("/healthz", "/readyz")
+
+
+class RequestScope:
+    """Gives every request an id, the security headers and one line in the log.
+
+    Plain ASGI on purpose. The decorator form of a middleware runs the response in a second
+    task, and a browser that leaves in the middle of a request then surfaces as "No response
+    returned", logged as a failure of ours. Every page change in a browser cancels requests.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        request_id = new_correlation_id()
+        # Not reset afterwards: each request runs in its own task, and the handler for an
+        # unexpected error runs outside this middleware and still needs the id.
+        correlation_id.set(request_id)
+        started = time.perf_counter()
+        status: int | None = None
+
+        async def send_with_headers(message: Message) -> None:
+            nonlocal status
+            if message["type"] == "http.response.start":
+                status = message["status"]
+                headers = MutableHeaders(scope=message)
+                headers["X-Request-Id"] = request_id
+                headers["X-Content-Type-Options"] = "nosniff"
+                headers["Referrer-Policy"] = "same-origin"
+                headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
+            await send(message)
+
+        try:
+            await self.app(scope, receive, send_with_headers)
+        finally:
+            if scope["path"] not in QUIET_PATHS:
+                event(
+                    logger,
+                    "request",
+                    method=scope["method"],
+                    path=scope["path"],
+                    # No status means the caller left before an answer was sent.
+                    status=status,
+                    actor_id=scope.get("state", {}).get("actor_id"),
+                    duration_ms=round((time.perf_counter() - started) * 1000, 1),
+                )
 
 
 @contextlib.asynccontextmanager
@@ -58,33 +110,7 @@ def create_console_app(ctx: Context) -> FastAPI:
     install_error_handlers(app)
     app.add_middleware(GZipMiddleware, minimum_size=1024)
 
-    @app.middleware("http")
-    async def _request_scope(
-        request: Request, call_next: Callable[[Request], Awaitable[Response]]
-    ) -> Response:
-        request_id = new_correlation_id()
-        token = correlation_id.set(request_id)
-        started = time.perf_counter()
-        try:
-            response = await call_next(request)
-        finally:
-            correlation_id.reset(token)
-        response.headers["X-Request-Id"] = request_id
-        response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["Referrer-Policy"] = "same-origin"
-        response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
-        if request.url.path not in ("/healthz", "/readyz"):
-            correlation_id.set(request_id)
-            event(
-                logger,
-                "request",
-                method=request.method,
-                path=request.url.path,
-                status=response.status_code,
-                actor_id=getattr(request.state, "actor_id", None),
-                duration_ms=round((time.perf_counter() - started) * 1000, 1),
-            )
-        return response
+    app.add_middleware(RequestScope)
 
     app.include_router(session_router(ctx.settings.demo_mode))
     for router in routers:

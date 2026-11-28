@@ -6,7 +6,7 @@ A vendor credential is close to its end date. Nothing is broken yet. If it is le
 
 ## Check first
 
-1. Systems page, the integration tile: the credential end date.
+1. Systems page, the row of the integration: the credential end date.
 2. Who owns the vendor account? The owner of this alert is the owner of the integration.
 
 ## Fix
@@ -17,7 +17,7 @@ A vendor credential is close to its end date. Nothing is broken yet. If it is le
 
 ## Verify
 
-- The tile shows a new end date.
+- The row shows a new end date.
 - The next pull for that integration ends with status ok.
 - This alert resolves by itself.
 

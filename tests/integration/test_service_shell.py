@@ -1,13 +1,22 @@
 from __future__ import annotations
 
+import logging
+import socket
+import threading
+import time
+from pathlib import Path
+
 import pytest
+import uvicorn
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine
 from sqlalchemy.exc import OperationalError
 
 from callboard.boot import wait_for_database
+from callboard.context import Context
 from callboard.db.session import make_engine
+from callboard.web.app import create_console_app, mount_interface
 from callboard.web.errors import install_error_handlers
 
 
@@ -64,3 +73,39 @@ def test_a_large_answer_is_compressed_and_a_small_one_is_left_alone(client: Test
     listing = client.get("/api/openapi.json", headers={"Accept-Encoding": "gzip"})
     assert listing.status_code == 200 and listing.headers["Content-Encoding"] == "gzip"
     assert "Content-Encoding" not in client.get("/healthz").headers
+
+
+def test_a_caller_who_leaves_before_the_answer_is_not_logged_as_a_failure(
+    ctx: Context, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    # A browser cancels requests on every page change. This needs a real server and a real
+    # socket: the in process client never leaves early.
+    (tmp_path / "index.html").write_text("<!doctype html><title>Callboard</title>")
+    app = create_console_app(ctx)
+    mount_interface(app, tmp_path)
+    listener = socket.socket()
+    listener.bind(("127.0.0.1", 0))
+    port = listener.getsockname()[1]
+    server = uvicorn.Server(uvicorn.Config(app, log_config=None, lifespan="off"))
+    thread = threading.Thread(target=server.run, kwargs={"sockets": [listener]}, daemon=True)
+    with caplog.at_level(logging.INFO):
+        thread.start()
+        try:
+            deadline = time.monotonic() + 10
+            while not server.started and time.monotonic() < deadline:
+                time.sleep(0.02)
+            assert server.started
+            for _ in range(10):
+                caller = socket.create_connection(("127.0.0.1", port))
+                caller.sendall(b"GET / HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
+                caller.close()
+            with socket.create_connection(("127.0.0.1", port)) as patient:
+                patient.sendall(b"GET /healthz HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
+                assert patient.recv(64).startswith(b"HTTP/1.1 200")
+        finally:
+            server.should_exit = True
+            thread.join(timeout=10)
+    failures = [record.getMessage() for record in caplog.records if record.levelno >= logging.ERROR]
+    assert failures == []
+    served = [record for record in caplog.records if record.getMessage() == "request"]
+    assert len(served) == 10  # every one of them still has its line in the log

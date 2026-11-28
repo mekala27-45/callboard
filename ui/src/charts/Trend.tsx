@@ -18,6 +18,7 @@ import {
   tickDigits,
 } from "../lib/format";
 import { Lamp, STATUS_LAMP } from "../ui/Lamp";
+import { TableWrap } from "../ui/TableWrap";
 
 export interface TrendPoint {
   day: string;
@@ -257,7 +258,7 @@ export function Trend({ title, note, unit, series, fromZero = true }: TrendProps
       )}
       <details className="trend__table">
         <summary>Show as a table</summary>
-        <div className="tablewrap">
+        <TableWrap label={`${title}, as a table`}>
           <table className="table">
             <thead>
               <tr>
@@ -294,7 +295,7 @@ export function Trend({ title, note, unit, series, fromZero = true }: TrendProps
               })}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
       </details>
     </figure>
   );

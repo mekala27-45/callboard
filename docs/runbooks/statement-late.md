@@ -6,7 +6,7 @@ The statement for a closed day was due by 4 AM the next morning and is not in. R
 
 ## Check first
 
-1. Systems page, the subscriptions tile: is the integration ok?
+1. Systems page, the Subscriptions row: is the integration OK?
 2. Schedules, the statement schedule: is the pull running every half hour, and what does it answer?
 3. Does the vendor report a delay?
 
