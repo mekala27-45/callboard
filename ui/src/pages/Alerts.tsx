@@ -9,6 +9,7 @@ import { useParam } from "../lib/params";
 import { Lamp, stateLamp, type LampKind } from "../ui/Lamp";
 import { useNotice } from "../ui/Notice";
 import { PageHead } from "../ui/PageHead";
+import { TableWrap } from "../ui/TableWrap";
 import { Empty, ErrorNote, Loading } from "../ui/states";
 
 const SEVERITY: Record<string, LampKind> = {
@@ -96,7 +97,7 @@ export function AlertsPage() {
         </Empty>
       )}
       {rows.length > 0 && (
-        <div className="tablewrap">
+        <TableWrap label={all ? "All alerts" : "Open alerts"}>
           <table className="table">
             <caption className="sr-only">{all ? "All alerts" : "Open alerts"}</caption>
             <thead>
@@ -200,7 +201,7 @@ export function AlertsPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
       )}
     </>
   );

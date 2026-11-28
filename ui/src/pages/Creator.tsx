@@ -22,6 +22,7 @@ import { Lamp, STATUS_LAMP, stateLamp } from "../ui/Lamp";
 import { LampKey } from "../ui/LampKey";
 import { useNotice } from "../ui/Notice";
 import { PageHead } from "../ui/PageHead";
+import { TableWrap } from "../ui/TableWrap";
 import { PeriodPicker } from "../ui/PeriodPicker";
 import { Empty, ErrorNote, Loading } from "../ui/states";
 
@@ -223,7 +224,7 @@ export function CreatorPage() {
           {data.by_type.length === 0 ? (
             <Empty>No revenue event falls in this period.</Empty>
           ) : (
-            <div className="tablewrap">
+            <TableWrap label="Revenue by type">
               <table className="table table--figures">
                 <thead>
                   <tr>
@@ -256,7 +257,7 @@ export function CreatorPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableWrap>
           )}
         </section>
       )}
@@ -268,7 +269,7 @@ export function CreatorPage() {
             Our events against the statement of the subscription platform, gross. A day is
             verified only when the ids, the amounts and the net all match.
           </p>
-          <div className="tablewrap">
+          <TableWrap label="Reconciliation by day">
             <table className="table">
               <thead>
                 <tr>
@@ -306,13 +307,13 @@ export function CreatorPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableWrap>
         </section>
       )}
 
       <section aria-labelledby="accounts">
         <h2 id="accounts">Accounts</h2>
-        <div className="tablewrap">
+        <TableWrap label="Accounts">
           <table className="table">
             <thead>
               <tr>
@@ -368,7 +369,7 @@ export function CreatorPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
       </section>
 
       <LampKey />

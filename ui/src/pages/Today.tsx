@@ -8,6 +8,7 @@ import { formatAgo, formatCount, formatDay, formatDayFull, formatTime, label } f
 import { useParam } from "../lib/params";
 import { CADENCE_LAMP, Lamp, stateLamp } from "../ui/Lamp";
 import { PageHead } from "../ui/PageHead";
+import { TableWrap } from "../ui/TableWrap";
 import { Empty, ErrorNote, Loading } from "../ui/states";
 
 type Show = "due" | "missed" | "cannot_confirm";
@@ -89,7 +90,7 @@ export function TodayPage() {
         {board.by_operator.length > 1 && (
           <section aria-labelledby="by-operator">
             <h2 id="by-operator">By operator</h2>
-            <div className="tablewrap">
+            <TableWrap label="By operator">
               <table className="table">
                 <thead>
                   <tr>
@@ -130,7 +131,7 @@ export function TodayPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableWrap>
           </section>
         )}
 
@@ -170,7 +171,7 @@ export function TodayPage() {
                     {board.gaps.length === 1 ? "account has" : "accounts have"} no backup. If
                     the owner is out, nobody posts.
                   </p>
-                  <div className="tablewrap">
+                  <TableWrap label="Coverage gaps">
                     <table className="table">
                       <thead>
                         <tr>
@@ -191,7 +192,7 @@ export function TodayPage() {
                         ))}
                       </tbody>
                     </table>
-                  </div>
+                  </TableWrap>
                 </>
               )}
             </section>
@@ -256,7 +257,7 @@ export function TodayPage() {
             : "Nothing matches these filters. Clear the operator or the platform to see more."}
         </Empty>
       ) : (
-        <div className="tablewrap">
+        <TableWrap label="Posts by account and format">
           <table className="table">
             <caption className="sr-only">
               {SHOWS.find((option) => option.value === current)?.name}, by account and format
@@ -312,7 +313,7 @@ export function TodayPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
       )}
 
       <p className="muted pagefoot">

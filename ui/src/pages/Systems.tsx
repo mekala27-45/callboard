@@ -16,6 +16,7 @@ import {
 import { Lamp, stateLamp } from "../ui/Lamp";
 import { useNotice } from "../ui/Notice";
 import { PageHead } from "../ui/PageHead";
+import { TableWrap } from "../ui/TableWrap";
 import { Empty, ErrorNote, Loading } from "../ui/states";
 
 /** Run an action on the service, say what it answered, and reload the page data. */
@@ -75,7 +76,7 @@ export function SystemsPage() {
 
       <section aria-labelledby="integrations">
         <h2 id="integrations">Integrations</h2>
-        <div className="tablewrap">
+        <TableWrap label="Integrations">
           <table className="table">
             <thead>
               <tr>
@@ -108,7 +109,7 @@ export function SystemsPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
       </section>
 
       <div className="columns">
@@ -137,7 +138,7 @@ export function SystemsPage() {
           {sources.length === 0 ? (
             <Empty>No delivery has arrived yet.</Empty>
           ) : (
-            <div className="tablewrap">
+            <TableWrap label="Webhooks in the last 24 hours">
               <table className="table">
                 <thead>
                   <tr>
@@ -166,7 +167,7 @@ export function SystemsPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableWrap>
           )}
         </section>
 
@@ -201,7 +202,7 @@ export function SystemsPage() {
 
       <section aria-labelledby="schedules">
         <h2 id="schedules">Schedules</h2>
-        <div className="tablewrap">
+        <TableWrap label="Schedules">
           <table className="table">
             <thead>
               <tr>
@@ -231,7 +232,7 @@ export function SystemsPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
       </section>
 
       <section aria-labelledby="dead">
@@ -244,7 +245,7 @@ export function SystemsPage() {
         {data.dead_letters.length === 0 && data.dead_jobs.length === 0 ? (
           <Empty>Nothing is set aside. Every delivery and every job went through.</Empty>
         ) : (
-          <div className="tablewrap">
+          <TableWrap label="Dead letters and dead jobs">
             <table className="table">
               <thead>
                 <tr>
@@ -316,13 +317,13 @@ export function SystemsPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableWrap>
         )}
       </section>
 
       <section aria-labelledby="runs">
         <h2 id="runs">Recent runs</h2>
-        <div className="tablewrap tablewrap--capped">
+        <TableWrap label="Recent runs" capped>
           <table className="table">
             <thead>
               <tr>
@@ -363,7 +364,7 @@ export function SystemsPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
       </section>
 
       <section aria-labelledby="registry">
@@ -371,7 +372,7 @@ export function SystemsPage() {
         <p className="muted section__note">
           Every alert rule has an owner, a backup and a runbook. Nothing depends on one person.
         </p>
-        <div className="tablewrap">
+        <TableWrap label="Who owns what">
           <table className="table">
             <thead>
               <tr>
@@ -401,7 +402,7 @@ export function SystemsPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
       </section>
 
       {can(me, "view_audit") && (
@@ -411,7 +412,7 @@ export function SystemsPage() {
           {audit.isError && <ErrorNote error={audit.error} doing="load the audit log" />}
           {audit.data && audit.data.length === 0 && <Empty>Nobody has changed anything yet.</Empty>}
           {audit.data && audit.data.length > 0 && (
-            <div className="tablewrap tablewrap--capped">
+            <TableWrap label="Audit log" capped>
               <table className="table">
                 <thead>
                   <tr>
@@ -441,7 +442,7 @@ export function SystemsPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableWrap>
           )}
         </section>
       )}

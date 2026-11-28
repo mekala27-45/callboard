@@ -8,6 +8,7 @@ import { formatTime, formatUntil, label } from "../lib/format";
 import { Lamp, stateLamp } from "../ui/Lamp";
 import { useNotice } from "../ui/Notice";
 import { PageHead } from "../ui/PageHead";
+import { TableWrap } from "../ui/TableWrap";
 import { Empty, ErrorNote, Loading } from "../ui/states";
 
 // The fault switches belong to the simulated vendors, not to the console, so their
@@ -257,7 +258,7 @@ export function ChaosPage() {
         {active.length === 0 ? (
           <Empty>No fault is active. The vendors behave.</Empty>
         ) : (
-          <div className="tablewrap">
+          <TableWrap label="Active faults">
             <table className="table">
               <thead>
                 <tr>
@@ -295,7 +296,7 @@ export function ChaosPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableWrap>
         )}
       </section>
 
@@ -354,7 +355,7 @@ export function ChaosPage() {
         {ended.length === 0 ? (
           <Empty>No fault has run yet.</Empty>
         ) : (
-          <div className="tablewrap">
+          <TableWrap label="Ended faults">
             <table className="table">
               <thead>
                 <tr>
@@ -379,7 +380,7 @@ export function ChaosPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableWrap>
         )}
       </section>
     </>
