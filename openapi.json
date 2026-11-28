@@ -549,6 +549,28 @@
         "title": "Alive",
         "type": "object"
       },
+      "Answer": {
+        "properties": {
+          "decision": {
+            "enum": [
+              "approve",
+              "decline"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "note_hash": {
+            "title": "Note Hash",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision",
+          "note_hash"
+        ],
+        "title": "Answer",
+        "type": "object"
+      },
       "AuditOut": {
         "properties": {
           "action": {
@@ -799,6 +821,67 @@
         ],
         "title": "CadenceState",
         "type": "string"
+      },
+      "CallOut": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "cost_cents": {
+            "title": "Cost Cents",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "input_tokens": {
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "output_tokens": {
+            "title": "Output Tokens",
+            "type": "integer"
+          },
+          "purpose": {
+            "title": "Purpose",
+            "type": "string"
+          },
+          "step": {
+            "title": "Step",
+            "type": "integer"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "purpose",
+          "subject",
+          "step",
+          "outcome",
+          "error",
+          "input_tokens",
+          "output_tokens",
+          "cost_cents"
+        ],
+        "title": "CallOut",
+        "type": "object"
       },
       "CoverageGap": {
         "properties": {
@@ -1065,6 +1148,30 @@
         "title": "DeadLetterOut",
         "type": "object"
       },
+      "DecisionOut": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "by": {
+            "title": "By",
+            "type": "string"
+          },
+          "decision": {
+            "title": "Decision",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision",
+          "by",
+          "at"
+        ],
+        "title": "DecisionOut",
+        "type": "object"
+      },
       "DemoPerson": {
         "properties": {
           "id": {
@@ -1162,6 +1269,24 @@
         "title": "ErrorBody",
         "type": "object"
       },
+      "Evidence": {
+        "properties": {
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "value"
+        ],
+        "title": "Evidence",
+        "type": "object"
+      },
       "Exclusion": {
         "properties": {
           "cells": {
@@ -1182,6 +1307,27 @@
           "cells"
         ],
         "title": "Exclusion",
+        "type": "object"
+      },
+      "FactOut": {
+        "properties": {
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "evidence"
+        ],
+        "title": "FactOut",
         "type": "object"
       },
       "Figure": {
@@ -2043,6 +2189,201 @@
           "body"
         ],
         "title": "NoteIn",
+        "type": "object"
+      },
+      "NoteOut": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "action_refused": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Refused"
+          },
+          "action_result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Result"
+          },
+          "action_state": {
+            "title": "Action State",
+            "type": "string"
+          },
+          "action_target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Target"
+          },
+          "action_words": {
+            "title": "Action Words",
+            "type": "string"
+          },
+          "alert_id": {
+            "title": "Alert Id",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecisionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/FactOut"
+            },
+            "title": "Facts",
+            "type": "array"
+          },
+          "facts_removed": {
+            "title": "Facts Removed",
+            "type": "integer"
+          },
+          "flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "likely_cause": {
+            "title": "Likely Cause",
+            "type": "string"
+          },
+          "note_hash": {
+            "title": "Note Hash",
+            "type": "string"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "outcome_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome At"
+          },
+          "outcome_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome Detail"
+          },
+          "removed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Removed",
+            "type": "array"
+          },
+          "risk": {
+            "title": "Risk",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "steps": {
+            "title": "Steps",
+            "type": "integer"
+          },
+          "unknowns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unknowns",
+            "type": "array"
+          },
+          "written_by": {
+            "title": "Written By",
+            "type": "string"
+          },
+          "written_by_words": {
+            "title": "Written By Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "alert_id",
+          "created_at",
+          "written_by",
+          "written_by_words",
+          "status",
+          "facts",
+          "facts_removed",
+          "removed",
+          "unknowns",
+          "likely_cause",
+          "risk",
+          "flags",
+          "steps",
+          "action",
+          "action_words",
+          "action_target",
+          "action_refused",
+          "action_state",
+          "action_result",
+          "note_hash",
+          "decision",
+          "outcome",
+          "outcome_detail",
+          "outcome_at"
+        ],
+        "title": "NoteOut",
         "type": "object"
       },
       "Operator": {
@@ -3557,6 +3898,67 @@
         ],
         "title": "Uptime",
         "type": "object"
+      },
+      "Usage": {
+        "properties": {
+          "budget_cents": {
+            "title": "Budget Cents",
+            "type": "integer"
+          },
+          "calls_today": {
+            "title": "Calls Today",
+            "type": "integer"
+          },
+          "day": {
+            "title": "Day",
+            "type": "string"
+          },
+          "key_set": {
+            "title": "Key Set",
+            "type": "boolean"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "notes_by_model": {
+            "title": "Notes By Model",
+            "type": "integer"
+          },
+          "notes_by_rules": {
+            "title": "Notes By Rules",
+            "type": "integer"
+          },
+          "percent": {
+            "title": "Percent",
+            "type": "integer"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/CallOut"
+            },
+            "title": "Recent",
+            "type": "array"
+          },
+          "spent_cents": {
+            "title": "Spent Cents",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model",
+          "key_set",
+          "day",
+          "budget_cents",
+          "spent_cents",
+          "percent",
+          "calls_today",
+          "notes_by_model",
+          "notes_by_rules",
+          "recent"
+        ],
+        "title": "Usage",
+        "type": "object"
       }
     }
   },
@@ -3951,6 +4353,57 @@
         "summary": "Reassign",
         "tags": [
           "accounts"
+        ]
+      }
+    },
+    "/api/ai/usage": {
+      "get": {
+        "operationId": "usage_api_ai_usage_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Usage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Some fields need another look."
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Refused, with a code and a message."
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Failed on our side. Quote the request id."
+          }
+        },
+        "summary": "Usage",
+        "tags": [
+          "triage"
         ]
       }
     },
@@ -6359,6 +6812,208 @@
         "summary": "Today",
         "tags": [
           "board"
+        ]
+      }
+    },
+    "/api/triage": {
+      "get": {
+        "description": "The notes of the alerts that are not resolved, or of the newest two hundred alerts.",
+        "operationId": "notes_api_triage_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "default": "live",
+              "title": "State",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NoteOut"
+                  },
+                  "title": "Response Notes Api Triage Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Some fields need another look."
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Refused, with a code and a message."
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Failed on our side. Quote the request id."
+          }
+        },
+        "summary": "Notes",
+        "tags": [
+          "triage"
+        ]
+      }
+    },
+    "/api/triage/{note_id}": {
+      "get": {
+        "operationId": "one_note_api_triage__note_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "note_id",
+            "required": true,
+            "schema": {
+              "title": "Note Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Some fields need another look."
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Refused, with a code and a message."
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Failed on our side. Quote the request id."
+          }
+        },
+        "summary": "One Note",
+        "tags": [
+          "triage"
+        ]
+      }
+    },
+    "/api/triage/{note_id}/decision": {
+      "post": {
+        "operationId": "decide_api_triage__note_id__decision_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "note_id",
+            "required": true,
+            "schema": {
+              "title": "Note Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Answer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Some fields need another look."
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Refused, with a code and a message."
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Failed on our side. Quote the request id."
+          }
+        },
+        "summary": "Decide",
+        "tags": [
+          "triage"
         ]
       }
     },
