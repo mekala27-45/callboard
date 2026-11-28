@@ -5,6 +5,7 @@
   "scope": "all",
   "permissions": [
     "ack_alert",
+    "export",
     "manage_health",
     "manage_ownership",
     "reconnect",
@@ -19,6 +20,7 @@
     "view_creator",
     "view_health",
     "view_portfolio",
+    "view_reports",
     "view_revenue",
     "view_systems",
     "view_today"

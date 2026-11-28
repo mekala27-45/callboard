@@ -1507,6 +1507,32 @@
   color: var(--mismatch);
 }
 
+/* Reports */
+
+.period + .section__note {
+  margin-top: 12px;
+}
+
+.downloads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+a.button {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+a.button--primary {
+  color: var(--on-ink);
+}
+
+.list--plain {
+  margin-top: 12px;
+}
+
 /* An account incident */
 
 .sheet {

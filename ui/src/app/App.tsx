@@ -20,6 +20,7 @@ const CreatorPage = lazy(() => import("../pages/Creator").then((m) => ({ default
 const AccountsPage = lazy(() => import("../pages/Accounts").then((m) => ({ default: m.AccountsPage })));
 const HealthPage = lazy(() => import("../pages/Health").then((m) => ({ default: m.HealthPage })));
 const IncidentPage = lazy(() => import("../pages/Incident").then((m) => ({ default: m.IncidentPage })));
+const ReportsPage = lazy(() => import("../pages/Reports").then((m) => ({ default: m.ReportsPage })));
 const SystemsPage = lazy(() => import("../pages/Systems").then((m) => ({ default: m.SystemsPage })));
 const AlertsPage = lazy(() => import("../pages/Alerts").then((m) => ({ default: m.AlertsPage })));
 const RunbookPage = lazy(() => import("../pages/Runbook").then((m) => ({ default: m.RunbookPage })));
@@ -97,6 +98,7 @@ export function AppRoutes() {
         <Route path="accounts" element={guarded("view_accounts", <AccountsPage />)} />
         <Route path="health" element={guarded("view_health", <HealthPage />)} />
         <Route path="health/:incidentId" element={guarded("view_health", <IncidentPage />)} />
+        <Route path="reports" element={guarded("view_reports", <ReportsPage />)} />
         <Route path="systems" element={guarded("view_systems", <SystemsPage />)} />
         <Route path="alerts" element={guarded("ack_alert", <AlertsPage />)} />
         <Route path="runbooks/:key" element={guarded("ack_alert", <RunbookPage />)} />

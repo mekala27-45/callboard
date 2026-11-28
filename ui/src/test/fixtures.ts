@@ -8,6 +8,9 @@ import type {
   Me,
   Meta,
   Portfolio,
+  Reliability,
+  Scorecards,
+  SheetState,
   Systems,
   Today,
 } from "../api/types";
@@ -19,6 +22,9 @@ import incidentsJson from "./fixtures/incidents.json";
 import meJson from "./fixtures/me.json";
 import metaJson from "./fixtures/meta.json";
 import portfolioJson from "./fixtures/portfolio.json";
+import reliabilityJson from "./fixtures/reliability.json";
+import scorecardJson from "./fixtures/scorecard.json";
+import sheetJson from "./fixtures/sheet.json";
 import systemsJson from "./fixtures/systems.json";
 import todayJson from "./fixtures/today.json";
 
@@ -34,6 +40,9 @@ export const accounts = accountsJson as unknown as AccountsPage;
 export const absences = absencesJson as unknown as AbsenceOut[];
 export const incidents = incidentsJson as unknown as IncidentsPage;
 export const incident = incidentJson as unknown as IncidentDetail;
+export const scorecard = scorecardJson as unknown as Scorecards;
+export const sheet = sheetJson as unknown as SheetState;
+export const reliability = reliabilityJson as unknown as Reliability;
 
 /** The permissions of each seeded role, for tests about what a role is offered. */
 export const operator: Me = {
