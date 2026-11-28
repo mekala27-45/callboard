@@ -14,11 +14,11 @@ pytestmark = pytest.mark.e2e
 
 # The pages each role is offered, in the order of the navigation. The first is where it lands.
 PAGES = {
-    "admin": ["Today", "Portfolio", "Accounts", "Health", "Systems", "Alerts", "Chaos"],
-    "ops_manager": ["Today", "Portfolio", "Accounts", "Health", "Systems", "Alerts"],
-    "account_manager": ["Today", "Portfolio", "Accounts", "Health", "Systems", "Alerts"],
+    "admin": ["Today", "Portfolio", "Accounts", "Health", "Reports", "Systems", "Alerts", "Chaos"],
+    "ops_manager": ["Today", "Portfolio", "Accounts", "Health", "Reports", "Systems", "Alerts"],
+    "account_manager": ["Today", "Portfolio", "Accounts", "Health", "Reports", "Systems", "Alerts"],
     "operator": ["Today", "Accounts", "Health"],
-    "finance": ["Portfolio", "Alerts"],
+    "finance": ["Portfolio", "Reports", "Alerts"],
 }
 
 

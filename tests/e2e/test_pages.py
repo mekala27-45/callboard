@@ -51,6 +51,7 @@ def addresses(page: Page) -> list[str]:
         "/health",
         "/health?show=ended",
         f"/health/{an_incident(page)}",
+        "/reports",
         "/systems",
         "/alerts",
         "/alerts?show=all",
