@@ -16,7 +16,6 @@ body {
   font-family: var(--font);
   font-size: 14px;
   line-height: 1.45;
-  font-feature-settings: "ss01";
   -webkit-font-smoothing: antialiased;
 }
 

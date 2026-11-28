@@ -1,6 +1,8 @@
 import type { components } from "./schema";
 
-type ErrorBody = components["schemas"]["ErrorBody"] | undefined;
+// The console answers every refusal in one shape. The simulated vendors, which the chaos
+// page talks to, name the code "error" as many vendors do.
+type ErrorBody = (Partial<components["schemas"]["ErrorBody"]> & { error?: string }) | undefined;
 
 /** What the service says when it refuses. The request id is what a person quotes to support. */
 export class ApiError extends Error {
@@ -13,7 +15,7 @@ export class ApiError extends Error {
     super(body?.message ?? "The service did not answer. Check the connection and try again.");
     this.name = "ApiError";
     this.status = status;
-    this.code = body?.code ?? "unreachable";
+    this.code = body?.code ?? body?.error ?? "unreachable";
     this.fields = body?.fields ?? {};
     this.requestId = body?.request_id ?? requestId;
   }

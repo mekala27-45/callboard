@@ -3,8 +3,11 @@ import { lazy, Suspense, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 
 import { ApiError } from "../api/client";
+import { AlertsPage } from "../pages/Alerts";
+import { ChaosPage } from "../pages/Chaos";
 import { NotFoundPage } from "../pages/NotFound";
 import { PortfolioPage } from "../pages/Portfolio";
+import { RunbookPage } from "../pages/Runbook";
 import { SignInPage } from "../pages/SignIn";
 import { SystemsPage } from "../pages/Systems";
 import { TodayPage } from "../pages/Today";
@@ -72,6 +75,9 @@ export function AppRoutes() {
           }
         />
         <Route path="systems" element={<SystemsPage />} />
+        <Route path="alerts" element={<AlertsPage />} />
+        <Route path="runbooks/:key" element={<RunbookPage />} />
+        <Route path="chaos" element={<ChaosPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

@@ -148,7 +148,8 @@ export function TodayPage() {
                       {alert.title}
                       <span className="cell__sub">
                         {label(alert.severity)} severity. Owner {alert.owner}. Opened{" "}
-                        {formatAgo(alert.opened_at, now)}.
+                        {formatAgo(alert.opened_at, now)}.{" "}
+                        <Link to={`/runbooks/${alert.runbook}`}>Open the runbook</Link>
                       </span>
                     </span>
                   </li>
