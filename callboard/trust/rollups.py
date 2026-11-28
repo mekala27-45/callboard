@@ -39,7 +39,7 @@ SELECT
     max(c.pulled_at) AS pulled_at,
     max(c.run_id) AS run_id,
     bool_or(c.restated_at IS NOT NULL) AS restated,
-    min(c.source) AS source
+    array_agg(DISTINCT c.source) FILTER (WHERE c.source IS NOT NULL) AS sources
 FROM app.figure_cells(:first, :last) c
 LEFT JOIN app.accounts a ON a.id = c.account_id
 WHERE (:each_day OR NOT (c.kind = 'social' AND c.sub_key = 'followers' AND c.day <> :last))
@@ -82,7 +82,7 @@ def _add(tally: Tally, row: Any, column: str) -> None:
         pulled_at=row.pulled_at,
         run_id=row.run_id,
         restated=row.restated,
-        source=row.source,
+        sources=row.sources or (),
     )
 
 

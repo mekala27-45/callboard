@@ -85,6 +85,16 @@ describe("a figure on the board", () => {
     ).toBeInTheDocument();
   });
 
+  it("names every source of a number that is added up across platforms", async () => {
+    const followers = figure({ source: "instagram, tiktok, x, youtube", unit: "count", basis: "count" });
+    renderWith(<FigureCell figure={followers} name="Followers, total" />);
+    await userEvent.click(screen.getByRole("button"));
+    const panel = within(await screen.findByRole("dialog"));
+    expect(panel.getByText("Source").nextElementSibling).toHaveTextContent(
+      "Instagram, TikTok, X, YouTube",
+    );
+  });
+
   it("says no data where nothing is known, and never a zero", () => {
     const nothing = figure({ value: null, status: "unverified", reason: "Nothing pulled yet." });
     renderWith(<FigureCell figure={nothing} name="Views" />);

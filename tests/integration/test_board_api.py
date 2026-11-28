@@ -59,6 +59,23 @@ def test_every_figure_on_every_page_carries_the_whole_contract(stack: Stack) -> 
             assert figure["excluded"] == 0 and figure["pulled_at"] is not None
 
 
+def test_a_figure_names_every_source_it_draws_on(stack: Stack) -> None:
+    stack.settle()
+    sign_in(stack.console, "admin")
+    portfolio = stack.console.get("/api/portfolio").json()
+    with stack.ctx.sessions() as db:
+        accounts = db.execute(text("SELECT creator_id, platform FROM app.accounts")).all()
+    platforms = sorted({account.platform for account in accounts})
+    assert len(platforms) > 1
+    # Followers across the agency come from every platform, not from the first in the alphabet.
+    assert portfolio["totals"]["followers"]["source"] == ", ".join(platforms)
+    for row in portfolio["rows"]:
+        own = sorted({a.platform for a in accounts if a.creator_id == row["creator_id"]})
+        assert row["figures"]["views"]["source"] == ", ".join(own)
+    # Revenue has one controlling source, the statement, and says only that.
+    assert portfolio["totals"]["net_revenue"]["source"] == "subscription statement"
+
+
 def test_a_total_leaves_out_what_is_not_verified_and_says_so(stack: Stack) -> None:
     stack.settle()
     sign_in(stack.console, "finance")

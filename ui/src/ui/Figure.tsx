@@ -53,6 +53,12 @@ function periodDays(figure: Figure): [string, string] {
   return [first, last];
 }
 
+/** A number added up across platforms draws on several sources. Each one is named. */
+function sourceText(source: string): string {
+  if (source === "none") return "Nothing pulled yet";
+  return source.split(", ").map(label).join(", ");
+}
+
 export function figureText(figure: Figure): string {
   return figure.value === null ? "no data" : formatValue(figure.value, figure.unit);
 }
@@ -70,7 +76,7 @@ export function FigureFacts({ figure, now }: { figure: Figure; now: Date }) {
       <p className="facts__reason">{figure.reason}</p>
       <dl className="facts__list">
         <dt>Source</dt>
-        <dd>{figure.source === "none" ? "Nothing pulled yet" : label(figure.source)}</dd>
+        <dd>{sourceText(figure.source)}</dd>
         <dt>Period</dt>
         <dd>{formatRange(first, last)}</dd>
         <dt>Time zone</dt>
