@@ -24,8 +24,8 @@ A missing required value stops the service at boot with a message that names it.
 
 ## Where secrets live
 
-- On the live host: in the environment settings of the service, typed in by hand.
-- For GitHub Actions: in the repository secrets, typed in by hand. The monitor needs `MACHINE_TOKEN`.
+- On the live host: in the environment settings of the service. The host makes `SECRET_KEY`, `WEBHOOK_SECRET` and `MACHINE_TOKEN` itself when the blueprint is first applied. `DATABASE_URL` and `ANTHROPIC_API_KEY` are typed in by hand.
+- For GitHub Actions: in the repository secrets, copied in by hand. The monitor needs `MACHINE_TOKEN`, the same value the host holds.
 - Nowhere else. Not in the repository, a log, a test fixture, a prompt or a chat. The tests make their own random values on every run. CI makes its own for the image job.
 
 `.env.example` lists the names with no values. A local `.env` is ignored by git.
@@ -47,7 +47,7 @@ Every pull request runs four jobs: the service gates and tests, the invariant un
 
 ## Live
 
-One web service on Render (starter instance, Docker runtime, `render.yaml`) and one Postgres on Supabase.
+One web service on Render (0.5 CPU and 512 MB, Docker runtime, `render.yaml`) and one Postgres on Supabase.
 
 A deploy goes like this:
 
