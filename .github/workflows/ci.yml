@@ -151,6 +151,29 @@ jobs:
             grep '"level":"error"' container.log | head -n 20
             exit 1
           fi
+      # The same container, now through a real browser: each role signs in, every page goes
+      # through axe at two widths in both themes, and one vendor is broken and brought back.
+      # This comes after the log check, because the last of these makes errors on purpose.
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: ui/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: ui/pnpm-lock.yaml
+      - name: tools for the browser tests
+        run: |
+          uv sync --frozen
+          pnpm --dir ui install --frozen-lockfile
+      - name: end to end in a browser
+        run: uv run pytest -m e2e
+        env:
+          BASE_URL: http://127.0.0.1:8000
+          E2E_BROWSER_CHANNEL: chrome
       - name: container log
         if: always()
         run: docker logs callboard 2>&1 | grep -v '"event":"request"' | tail -n 150
