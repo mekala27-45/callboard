@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from callboard.ingest import processing, pulls
-from callboard.ops import prune
+from callboard.ops import alerts, prune
 from callboard.trust import sweep
 
-__all__ = ["processing", "prune", "pulls", "sweep"]
+__all__ = ["alerts", "processing", "prune", "pulls", "sweep"]
