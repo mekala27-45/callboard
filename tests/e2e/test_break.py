@@ -8,7 +8,7 @@ from collections.abc import Iterator
 import pytest
 from playwright.sync_api import Locator, Page, expect
 
-from tests.e2e.conftest import BASE_URL, SignIn, settle
+from tests.e2e.conftest import BASE_URL, SignIn, axe_violations, settle
 
 pytestmark = pytest.mark.e2e
 
@@ -74,6 +74,19 @@ def test_a_refused_token_turns_the_lamp_opens_an_alert_with_owner_and_runbook_an
     expect(alert).to_be_visible(timeout=WITHIN_TWO_CHECKS)
     expect(alert).to_contain_text("Open")
     expect(alert).to_contain_text(re.compile(r"\w+ \w+\s*Backup \w+ \w+"))
+
+    # The alert gets a first note: what the stored values confirm, and one proposed action.
+    # This environment has no model key, so the rules write it and the note says so.
+    note = page.get_by_role("article", name=re.compile("YouTube needs to be reconnected"))
+    expect(note).to_be_visible(timeout=WITHIN_TWO_CHECKS)
+    expect(note).to_contain_text("Written from the rules, because no model key is set")
+    expect(note).to_contain_text("integration:youtube.state = needs_reconnect")
+    assert axe_violations(page) == []
+    # Nothing has run. A person approves, the worker runs it, and the note says what it did.
+    note.get_by_role("button", name="Approve: ask the owner to reconnect").click()
+    expect(note).to_contain_text("Approved by", timeout=SOON)
+    expect(note).to_contain_text("is asked to reconnect it", timeout=WITHIN_TWO_CHECKS)
+
     alert.get_by_role("link", name="Open the runbook").click()
     expect(page.get_by_role("heading", level=1)).to_have_text(
         "An integration needs to be reconnected"
