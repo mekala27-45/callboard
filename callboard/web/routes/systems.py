@@ -80,6 +80,7 @@ class DeadLetterOut(BaseModel):
 
 class RunOut(BaseModel):
     id: int
+    job_id: int | None
     job_type: str
     integration: str | None
     attempt: int
@@ -187,7 +188,7 @@ class Ready(BaseModel):
     queue_lag_seconds: int | None
 
 
-class Status(BaseModel):
+class PublicStatus(BaseModel):
     version: str
     commit: str
     uptime_7d_percent: float | None
@@ -690,14 +691,14 @@ def readyz(ctx: Ctx, db: Db, response: Response) -> Ready:
     return Ready(ready=ready, database=True, scheduler_seconds=since_tick, queue_lag_seconds=lag)
 
 
-@public.get("/status", response_model=Status)
-def status(ctx: Ctx, db: Db) -> Status:
+@public.get("/status", response_model=PublicStatus)
+def status(ctx: Ctx, db: Db) -> PublicStatus:
     """A public summary. No names, no figures."""
     uptime = _uptime(db, ctx.clock.now())
     open_alerts = db.scalar(
         select(func.count()).select_from(m.Alert).where(m.Alert.state != "resolved")
     )
-    return Status(
+    return PublicStatus(
         version=__version__,
         commit=ctx.settings.commit,
         uptime_7d_percent=uptime.percent,
