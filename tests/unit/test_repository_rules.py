@@ -6,6 +6,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from scripts import check_boundaries
+
 ROOT = Path(__file__).resolve().parent.parent.parent
 TEXT_SUFFIXES = {
     ".py", ".ts", ".tsx", ".css", ".html", ".md", ".yml", ".yaml", ".toml", ".json", ".sql",
@@ -57,3 +59,28 @@ def test_the_boundary_check_passes() -> None:
         check=False,
     )
     assert result.returncode == 0, result.stdout
+
+
+def test_the_boundary_check_catches_each_kind_of_breach(tmp_path: Path) -> None:
+    package = tmp_path / "callboard"
+    for folder in ("domain", "trust", "upstream"):
+        (package / folder).mkdir(parents=True)
+    (package / "domain" / "rules.py").write_text("import sqlalchemy\n")
+    (package / "trust" / "peek.py").write_text(
+        "import time\n"
+        "from callboard.upstream import truth\n"
+        'QUERY = "SELECT 1 FROM upstream.truth_revenue"\n'
+        "time.sleep(1)\n"
+    )
+    # Allowed: the simulator knows itself, and the clock module reads the system clock.
+    (package / "upstream" / "fine.py").write_text(
+        'from callboard.upstream import faults\nQUERY = "SELECT 1 FROM upstream.faults"\n'
+    )
+    (package / "clock.py").write_text("from datetime import datetime\nNOW = datetime.now()\n")
+
+    assert check_boundaries.check(package) == [
+        "callboard/domain/rules.py:1 domain code imports sqlalchemy",
+        "callboard/trust/peek.py:2 imports the simulator (callboard.upstream)",
+        "callboard/trust/peek.py:3 reads the upstream schema",
+        "callboard/trust/peek.py:4 uses time.sleep; take the time from the Clock",
+    ]
