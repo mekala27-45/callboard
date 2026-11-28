@@ -14,6 +14,7 @@ from callboard.context import Context
 from callboard.log import correlation_id, event, new_correlation_id
 from callboard.web.errors import install_error_handlers, not_found
 from callboard.web.routes import routers
+from callboard.web.routes.session import session_router
 
 logger = logging.getLogger("callboard.web")
 
@@ -64,6 +65,7 @@ def create_console_app(ctx: Context) -> FastAPI:
             )
         return response
 
+    app.include_router(session_router(ctx.settings.demo_mode))
     for router in routers:
         app.include_router(router)
     return app
