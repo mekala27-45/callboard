@@ -1,7 +1,11 @@
 from __future__ import annotations
 
+import json
 import logging
+import os
 import socket
+import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -13,7 +17,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine
 from sqlalchemy.exc import OperationalError
 
-from callboard.boot import wait_for_database
+from callboard.boot import DatabaseUnreachable, reason_for, wait_for_database
 from callboard.context import Context
 from callboard.db.session import make_engine
 from callboard.web.app import create_console_app, mount_interface
@@ -63,10 +67,70 @@ def test_boot_waits_for_a_database_that_is_not_ready_and_gives_up_in_the_end(
 
     nowhere = make_engine("postgresql+psycopg://nobody:nothing@127.0.0.1:1/none", pool_size=1)
     naps: list[float] = []
-    with pytest.raises(OperationalError):
+    with pytest.raises(DatabaseUnreachable) as gave_up:
         wait_for_database(nowhere, attempts=3, pause=5.0, sleep=naps.append)
     assert naps == [5.0, 5.0]  # it waited between tries, and not after the last one
     nowhere.dispose()
+    # The reason is in our words. Nothing of the address and nothing the driver said.
+    assert str(gave_up.value) == "Nothing listens at the host and port in DATABASE_URL."
+    assert gave_up.value.__cause__ is None and gave_up.value.__suppress_context__
+    for part in ("nobody", "nothing", "127.0.0.1"):
+        assert part not in str(gave_up.value)
+
+
+@pytest.mark.parametrize(
+    ("driver_says", "log_says"),
+    [
+        (
+            "failed to resolve host 'tail-of-a-password@db.example': Name or service not known",
+            "The host name in DATABASE_URL does not resolve.",
+        ),
+        (
+            'connection failed: FATAL: password authentication failed for user "postgres.ref"',
+            "The database refused the user or the password.",
+        ),
+        ("FATAL: Tenant or user not found", "The database refused the user or the password."),
+        (
+            "FATAL: MaxClientsInSessionMode: max clients reached",
+            "The database or its pooler has no free connection.",
+        ),
+        ("connection timeout expired", "The database did not answer in time."),
+        ("something no one has seen before", "The connection to the database failed."),
+    ],
+)
+def test_the_boot_log_gives_the_meaning_of_a_driver_error_and_never_its_text(
+    driver_says: str, log_says: str
+) -> None:
+    assert reason_for(RuntimeError(driver_says)) == log_says
+
+
+def test_a_boot_that_is_refused_logs_one_line_and_no_part_of_the_address(
+    tmp_path: Path,
+) -> None:
+    address = "postgresql://postgres.abcdefgh:Kestrel@Lane77@aws-0.pooler.example.com:5432/postgres"
+    environment = {
+        "PATH": os.environ["PATH"],
+        "DATABASE_URL": address,
+        "SECRET_KEY": "k" * 32,
+        "WEBHOOK_SECRET": "w" * 32,
+        "MACHINE_TOKEN": "m" * 32,
+    }
+    ended = subprocess.run(
+        [sys.executable, "-m", "callboard.boot"],
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    printed = ended.stdout + ended.stderr
+    assert ended.returncode == 2
+    lines = [json.loads(line) for line in ended.stdout.splitlines() if line.startswith("{")]
+    assert [line["event"] for line in lines] == ["boot.refused"]
+    assert "password with an @" in lines[0]["reason"]
+    assert "Traceback" not in printed
+    for part in ("Kestrel", "Lane77", "pooler", "abcdefgh"):
+        assert part not in printed
 
 
 def test_a_large_answer_is_compressed_and_a_small_one_is_left_alone(client: TestClient) -> None:
