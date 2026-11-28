@@ -81,6 +81,22 @@ SCHEDULES: tuple[ScheduleSpec, ...] = (
         window_minutes=10,
         runbook="schedule-missed",
     ),
+    # The agency sheet is written every hour and read back half an hour later, so a hand
+    # edit is found within the hour.
+    ScheduleSpec(
+        name="sheet.sync",
+        job_type="sync_sheet",
+        cron="20 * * * *",
+        window_minutes=150,
+        runbook="sheet-drift",
+    ),
+    ScheduleSpec(
+        name="sheet.check",
+        job_type="check_sheet",
+        cron="50 * * * *",
+        window_minutes=150,
+        runbook="sheet-drift",
+    ),
     ScheduleSpec(
         name="prune",
         job_type="prune",

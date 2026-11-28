@@ -28,6 +28,7 @@ class Settings:
     anthropic_api_key: str | None = None
     alert_webhook_url: str | None = None
     static_dir: str | None = None
+    sheet_file: str = "/tmp/callboard/agency-sheet.xlsx"
 
     @property
     def upstream_base_url(self) -> str:
@@ -75,4 +76,5 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         anthropic_api_key=env.get("ANTHROPIC_API_KEY") or None,
         alert_webhook_url=env.get("ALERT_WEBHOOK_URL") or None,
         static_dir=env.get("STATIC_DIR") or None,
+        sheet_file=env.get("SHEET_FILE") or "/tmp/callboard/agency-sheet.xlsx",
     )

@@ -195,13 +195,15 @@ def test_a_missed_schedule_runs_once_not_once_per_missed_tick(
     with agency.sessions() as db:
         queued = db.execute(select(m.Job.type, func.count()).group_by(m.Job.type)).all()
         schedules = db.scalars(select(m.Schedule)).all()
-    assert due == sum(count for _type, count in queued) == 9
+    assert due == sum(count for _type, count in queued) == 11
     assert dict(queued) == {
         "pull_posts": 5,
         "pull_statement": 1,
         "pull_link_summary": 1,
         "sweep_figures": 1,
         "evaluate_alerts": 1,
+        "sync_sheet": 1,
+        "check_sheet": 1,
     }
     assert all(s.next_run_at > clock.now() for s in schedules)
     assert scheduler.tick(agency) == 0
