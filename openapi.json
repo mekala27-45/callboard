@@ -345,6 +345,58 @@
         "title": "AlertBrief",
         "type": "object"
       },
+      "AlertLine": {
+        "properties": {
+          "median_seconds_to_acknowledge": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Seconds To Acknowledge"
+          },
+          "median_seconds_to_resolve": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Seconds To Resolve"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "opened": {
+            "title": "Opened",
+            "type": "integer"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "string"
+          },
+          "still_open": {
+            "title": "Still Open",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rule",
+          "name",
+          "opened",
+          "still_open",
+          "median_seconds_to_acknowledge",
+          "median_seconds_to_resolve"
+        ],
+        "title": "AlertLine",
+        "type": "object"
+      },
       "AlertOut": {
         "properties": {
           "acknowledged_at": {
@@ -2561,6 +2613,88 @@
         "title": "RegistryRow",
         "type": "object"
       },
+      "Reliability": {
+        "properties": {
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/AlertLine"
+            },
+            "title": "Alerts",
+            "type": "array"
+          },
+          "dead_letters": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Dead Letters",
+            "type": "object"
+          },
+          "monitor_checks": {
+            "title": "Monitor Checks",
+            "type": "integer"
+          },
+          "monitor_failures": {
+            "title": "Monitor Failures",
+            "type": "integer"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/RunLine"
+            },
+            "title": "Runs",
+            "type": "array"
+          },
+          "since": {
+            "format": "date-time",
+            "title": "Since",
+            "type": "string"
+          },
+          "until": {
+            "format": "date-time",
+            "title": "Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "since",
+          "until",
+          "alerts",
+          "runs",
+          "dead_letters",
+          "monitor_checks",
+          "monitor_failures"
+        ],
+        "title": "Reliability",
+        "type": "object"
+      },
+      "RunLine": {
+        "properties": {
+          "deferred": {
+            "title": "Deferred",
+            "type": "integer"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "job_type": {
+            "title": "Job Type",
+            "type": "string"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "job_type",
+          "runs",
+          "failed",
+          "deferred"
+        ],
+        "title": "RunLine",
+        "type": "object"
+      },
       "RunOut": {
         "properties": {
           "attempt": {
@@ -2784,6 +2918,85 @@
         "title": "ScheduleOut",
         "type": "object"
       },
+      "Scorecard": {
+        "properties": {
+          "accounts": {
+            "title": "Accounts",
+            "type": "integer"
+          },
+          "active_incidents": {
+            "title": "Active Incidents",
+            "type": "integer"
+          },
+          "creators": {
+            "title": "Creators",
+            "type": "integer"
+          },
+          "figures": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Figure"
+            },
+            "title": "Figures",
+            "type": "object"
+          },
+          "manager": {
+            "title": "Manager",
+            "type": "string"
+          },
+          "manager_id": {
+            "title": "Manager Id",
+            "type": "integer"
+          },
+          "overdue_follow_ups": {
+            "title": "Overdue Follow Ups",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "manager_id",
+          "manager",
+          "creators",
+          "accounts",
+          "figures",
+          "active_incidents",
+          "overdue_follow_ups"
+        ],
+        "title": "Scorecard",
+        "type": "object"
+      },
+      "Scorecards": {
+        "properties": {
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/Scorecard"
+            },
+            "title": "Cards",
+            "type": "array"
+          },
+          "first": {
+            "format": "date",
+            "title": "First",
+            "type": "string"
+          },
+          "last": {
+            "format": "date",
+            "title": "Last",
+            "type": "string"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "first",
+          "last",
+          "timezone",
+          "cards"
+        ],
+        "title": "Scorecards",
+        "type": "object"
+      },
       "SearchHit": {
         "properties": {
           "creator_id": {
@@ -2843,6 +3056,134 @@
           "points"
         ],
         "title": "Series",
+        "type": "object"
+      },
+      "SheetDifference": {
+        "properties": {
+          "cell": {
+            "title": "Cell",
+            "type": "string"
+          },
+          "problem": {
+            "title": "Problem",
+            "type": "string"
+          },
+          "tab": {
+            "title": "Tab",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tab",
+          "cell",
+          "problem"
+        ],
+        "title": "SheetDifference",
+        "type": "object"
+      },
+      "SheetState": {
+        "properties": {
+          "backend": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backend"
+          },
+          "checked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "difference_count": {
+            "title": "Difference Count",
+            "type": "integer"
+          },
+          "differences": {
+            "items": {
+              "$ref": "#/components/schemas/SheetDifference"
+            },
+            "title": "Differences",
+            "type": "array"
+          },
+          "first": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last"
+          },
+          "next_first": {
+            "format": "date",
+            "title": "Next First",
+            "type": "string"
+          },
+          "next_last": {
+            "format": "date",
+            "title": "Next Last",
+            "type": "string"
+          },
+          "tabs": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Tabs",
+            "type": "object"
+          },
+          "written_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Written At"
+          }
+        },
+        "required": [
+          "backend",
+          "written_at",
+          "first",
+          "last",
+          "tabs",
+          "checked_at",
+          "difference_count",
+          "differences",
+          "next_first",
+          "next_last"
+        ],
+        "title": "SheetState",
         "type": "object"
       },
       "SignIn": {
@@ -4017,6 +4358,197 @@
         ]
       }
     },
+    "/api/exports/portfolio": {
+      "get": {
+        "description": "The roll up the portfolio page shows, as a file that carries its own provenance.\n\nXLSX holds both sheets. CSV holds one sheet per download, so the provenance of a CSV is\na second file, asked for with sheet=provenance.",
+        "operationId": "export_portfolio_api_exports_portfolio_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "xlsx",
+              "enum": [
+                "csv",
+                "xlsx"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sheet",
+            "required": false,
+            "schema": {
+              "default": "rollup",
+              "enum": [
+                "rollup",
+                "provenance"
+              ],
+              "title": "Sheet",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "first",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "First"
+            }
+          },
+          {
+            "in": "query",
+            "name": "last",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last"
+            }
+          },
+          {
+            "in": "query",
+            "name": "manager_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Manager Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "platform",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Platform"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Platform"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Some fields need another look."
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Refused, with a code and a message."
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Failed on our side. Quote the request id."
+          }
+        },
+        "summary": "Export Portfolio",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/exports/sheet": {
+      "get": {
+        "description": "The agency sheet as the file backend last wrote it.",
+        "operationId": "sheet_file_api_exports_sheet_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Some fields need another look."
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Refused, with a code and a message."
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Failed on our side. Quote the request id."
+          }
+        },
+        "summary": "Sheet File",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
     "/api/health-incidents": {
       "get": {
         "operationId": "incidents_api_health_incidents_get",
@@ -4654,6 +5186,161 @@
         "summary": "Portfolio",
         "tags": [
           "board"
+        ]
+      }
+    },
+    "/api/reports/reliability": {
+      "get": {
+        "description": "The last seven days of the system itself: what failed, and how long people took.",
+        "operationId": "reliability_api_reports_reliability_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reliability"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Some fields need another look."
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Refused, with a code and a message."
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Failed on our side. Quote the request id."
+          }
+        },
+        "summary": "Reliability",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/reports/scorecard": {
+      "get": {
+        "description": "One card per account manager for the last seven closed days.",
+        "operationId": "scorecard_api_reports_scorecard_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Scorecards"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Some fields need another look."
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Refused, with a code and a message."
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Failed on our side. Quote the request id."
+          }
+        },
+        "summary": "Scorecard",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/reports/sheet": {
+      "get": {
+        "operationId": "sheet_state_api_reports_sheet_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SheetState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Some fields need another look."
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Refused, with a code and a message."
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Failed on our side. Quote the request id."
+          }
+        },
+        "summary": "Sheet State",
+        "tags": [
+          "reports"
         ]
       }
     },

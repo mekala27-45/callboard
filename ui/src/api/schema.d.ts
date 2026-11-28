@@ -181,6 +181,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exports/portfolio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Portfolio
+         * @description The roll up the portfolio page shows, as a file that carries its own provenance.
+         *
+         *     XLSX holds both sheets. CSV holds one sheet per download, so the provenance of a CSV is
+         *     a second file, asked for with sheet=provenance.
+         */
+        get: operations["export_portfolio_api_exports_portfolio_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exports/sheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sheet File
+         * @description The agency sheet as the file backend last wrote it.
+         */
+        get: operations["sheet_file_api_exports_sheet_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health-incidents": {
         parameters: {
             query?: never;
@@ -296,6 +339,63 @@ export interface paths {
         };
         /** Portfolio */
         get: operations["portfolio_api_portfolio_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/reliability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reliability
+         * @description The last seven days of the system itself: what failed, and how long people took.
+         */
+        get: operations["reliability_api_reports_reliability_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/scorecard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Scorecard
+         * @description One card per account manager for the last seven closed days.
+         */
+        get: operations["scorecard_api_reports_scorecard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/sheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sheet State */
+        get: operations["sheet_state_api_reports_sheet_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -781,6 +881,21 @@ export interface components {
             state: string;
             /** Title */
             title: string;
+        };
+        /** AlertLine */
+        AlertLine: {
+            /** Median Seconds To Acknowledge */
+            median_seconds_to_acknowledge: number | null;
+            /** Median Seconds To Resolve */
+            median_seconds_to_resolve: number | null;
+            /** Name */
+            name: string;
+            /** Opened */
+            opened: number;
+            /** Rule */
+            rule: string;
+            /** Still Open */
+            still_open: number;
         };
         /** AlertOut */
         AlertOut: {
@@ -1570,6 +1685,42 @@ export interface components {
             /** Severity */
             severity: string;
         };
+        /** Reliability */
+        Reliability: {
+            /** Alerts */
+            alerts: components["schemas"]["AlertLine"][];
+            /** Dead Letters */
+            dead_letters: {
+                [key: string]: number;
+            };
+            /** Monitor Checks */
+            monitor_checks: number;
+            /** Monitor Failures */
+            monitor_failures: number;
+            /** Runs */
+            runs: components["schemas"]["RunLine"][];
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /**
+             * Until
+             * Format: date-time
+             */
+            until: string;
+        };
+        /** RunLine */
+        RunLine: {
+            /** Deferred */
+            deferred: number;
+            /** Failed */
+            failed: number;
+            /** Job Type */
+            job_type: string;
+            /** Runs */
+            runs: number;
+        };
         /** RunOut */
         RunOut: {
             /** Attempt */
@@ -1646,6 +1797,42 @@ export interface components {
             /** Window Minutes */
             window_minutes: number;
         };
+        /** Scorecard */
+        Scorecard: {
+            /** Accounts */
+            accounts: number;
+            /** Active Incidents */
+            active_incidents: number;
+            /** Creators */
+            creators: number;
+            /** Figures */
+            figures: {
+                [key: string]: components["schemas"]["Figure"];
+            };
+            /** Manager */
+            manager: string;
+            /** Manager Id */
+            manager_id: number;
+            /** Overdue Follow Ups */
+            overdue_follow_ups: number;
+        };
+        /** Scorecards */
+        Scorecards: {
+            /** Cards */
+            cards: components["schemas"]["Scorecard"][];
+            /**
+             * First
+             * Format: date
+             */
+            first: string;
+            /**
+             * Last
+             * Format: date
+             */
+            last: string;
+            /** Timezone */
+            timezone: string;
+        };
         /** SearchHit */
         SearchHit: {
             /** Creator Id */
@@ -1665,6 +1852,46 @@ export interface components {
             metric: string;
             /** Points */
             points: components["schemas"]["DayPoint"][];
+        };
+        /** SheetDifference */
+        SheetDifference: {
+            /** Cell */
+            cell: string;
+            /** Problem */
+            problem: string;
+            /** Tab */
+            tab: string;
+        };
+        /** SheetState */
+        SheetState: {
+            /** Backend */
+            backend: string | null;
+            /** Checked At */
+            checked_at: string | null;
+            /** Difference Count */
+            difference_count: number;
+            /** Differences */
+            differences: components["schemas"]["SheetDifference"][];
+            /** First */
+            first: string | null;
+            /** Last */
+            last: string | null;
+            /**
+             * Next First
+             * Format: date
+             */
+            next_first: string;
+            /**
+             * Next Last
+             * Format: date
+             */
+            next_last: string;
+            /** Tabs */
+            tabs: {
+                [key: string]: number;
+            };
+            /** Written At */
+            written_at: string | null;
         };
         /** SignIn */
         SignIn: {
@@ -2350,6 +2577,105 @@ export interface operations {
             };
         };
     };
+    export_portfolio_api_exports_portfolio_get: {
+        parameters: {
+            query?: {
+                format?: "csv" | "xlsx";
+                sheet?: "rollup" | "provenance";
+                first?: string | null;
+                last?: string | null;
+                manager_id?: number | null;
+                platform?: components["schemas"]["Platform"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Some fields need another look. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Refused, with a code and a message. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Failed on our side. Quote the request id. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    sheet_file_api_exports_sheet_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Some fields need another look. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Refused, with a code and a message. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Failed on our side. Quote the request id. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     incidents_api_health_incidents_get: {
         parameters: {
             query?: {
@@ -2730,6 +3056,147 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Portfolio"];
+                };
+            };
+            /** @description Some fields need another look. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Refused, with a code and a message. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Failed on our side. Quote the request id. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    reliability_api_reports_reliability_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reliability"];
+                };
+            };
+            /** @description Some fields need another look. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Refused, with a code and a message. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Failed on our side. Quote the request id. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    scorecard_api_reports_scorecard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Scorecards"];
+                };
+            };
+            /** @description Some fields need another look. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Refused, with a code and a message. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Failed on our side. Quote the request id. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    sheet_state_api_reports_sheet_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SheetState"];
                 };
             };
             /** @description Some fields need another look. */
