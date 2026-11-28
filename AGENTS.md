@@ -1,6 +1,6 @@
 # Rules for AI coding tools in this repository
 
-These rules apply to any assistant that reads or writes code here. A person reviews every change before it is merged.
+These rules apply to any assistant that reads or writes code here. Every change goes through a pull request and green CI, and the owner of the repository must be able to explain every line that is merged.
 
 ## The one rule
 

@@ -1,0 +1,199 @@
+"""Write the fictional agency into an empty database. Safe to run again: it does nothing twice."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from datetime import datetime, timedelta
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from callboard.db import models as m
+from callboard.domain.days import cron_next, local_day
+from callboard.domain.terms import (
+    AccessState,
+    CreatorStatus,
+    HealthState,
+    IntegrationKind,
+    IntegrationState,
+    Role,
+)
+from callboard.ingest.vault import seal
+from callboard.ops.rules import RULES
+from callboard.queue.catalog import SCHEDULES
+from callboard.settings import AGENCY_TZ, Settings
+from callboard.world import WorldCreator, build_world, client_secret_for, history_start
+
+EMAIL_DOMAIN = "kestrellane.example"
+
+# Eleven invented people. The domain is reserved for examples and can never receive mail.
+PEOPLE: tuple[tuple[str, Role], ...] = (
+    ("Avery Lindholm", Role.ADMIN),
+    ("Dana Whitlock", Role.OPS_MANAGER),
+    ("Marcus Bell", Role.ACCOUNT_MANAGER),
+    ("Elena Soto", Role.ACCOUNT_MANAGER),
+    ("Tariq Hassan", Role.ACCOUNT_MANAGER),
+    ("Josie Park", Role.OPERATOR),
+    ("Ben Okoro", Role.OPERATOR),
+    ("Lily Tran", Role.OPERATOR),
+    ("Sam Rivera", Role.OPERATOR),
+    ("Nia Coleman", Role.OPERATOR),
+    ("Grace Keller", Role.FINANCE),
+)
+CREDENTIAL_LIFETIME = timedelta(days=60)
+# Every thirty first account has no backup, so the coverage view has real gaps to show.
+NO_BACKUP_EVERY = 31
+
+
+def seed(
+    db: Session,
+    settings: Settings,
+    now: datetime,
+    creators: Sequence[WorldCreator] | None = None,
+) -> bool:
+    """Returns False when the database already holds the agency.
+
+    Tests pass a smaller roster. The live system uses the whole world.
+    """
+    if db.scalar(select(func.count()).select_from(m.Person)):
+        return False
+
+    anchor = local_day(now)
+    people = _people(db, now)
+    by_role: dict[str, list[m.Person]] = {}
+    for person in people:
+        by_role.setdefault(person.role, []).append(person)
+    managers = by_role[Role.ACCOUNT_MANAGER]
+    operators = by_role[Role.OPERATOR]
+
+    account_index = 0
+    live_index = 0
+    for spec in creators if creators is not None else build_world(anchor):
+        if spec.sandbox:
+            manager = managers[0]
+        else:
+            manager = managers[live_index % len(managers)]
+            live_index += 1
+        creator = m.Creator(
+            ref=spec.ref,
+            display_name=spec.display_name,
+            niche=spec.niche,
+            timezone=spec.timezone,
+            status=CreatorStatus.ACTIVE,
+            is_sandbox=spec.sandbox,
+            manager_id=manager.id,
+            commission_bps=spec.commission_bps,
+            start_date=spec.start_date,
+        )
+        db.add(creator)
+        db.flush()
+        for account_spec in spec.accounts:
+            account = m.Account(
+                ref=account_spec.ref,
+                creator_id=creator.id,
+                platform=account_spec.platform,
+                handle=account_spec.handle,
+                is_primary=account_spec.primary,
+                access_state=AccessState.OK,
+                health_state=HealthState.OK,
+                opened_on=max(spec.start_date, history_start(anchor)),
+            )
+            db.add(account)
+            db.flush()
+            for post_format, per_day in account_spec.plan.items():
+                db.add(
+                    m.PostingPlan(
+                        account_id=account.id,
+                        format=post_format,
+                        per_day=per_day,
+                        effective_from=account.opened_on,
+                    )
+                )
+            primary = operators[account_index % len(operators)]
+            backup = operators[(account_index + 2) % len(operators)]
+            covered = (account_index + 1) % NO_BACKUP_EVERY != 0
+            db.add(
+                m.Ownership(
+                    account_id=account.id,
+                    primary_id=primary.id,
+                    backup_id=backup.id if covered else None,
+                    handoff_note="",
+                    updated_at=now,
+                )
+            )
+            account_index += 1
+
+    ops_manager = by_role[Role.OPS_MANAGER][0]
+    admin = by_role[Role.ADMIN][0]
+    for kind in IntegrationKind:
+        db.add(
+            m.Integration(
+                kind=kind,
+                state=IntegrationState.OK,
+                credential_cipher=seal(
+                    settings.secret_key, client_secret_for(settings.machine_token, kind)
+                ),
+                credential_expires_at=now + CREDENTIAL_LIFETIME,
+                connected_at=now,
+                owner_id=ops_manager.id,
+                backup_owner_id=admin.id,
+            )
+        )
+    for schedule in SCHEDULES:
+        db.add(
+            m.Schedule(
+                name=schedule.name,
+                job_type=schedule.job_type,
+                payload=schedule.payload,
+                integration=schedule.integration,
+                cron=schedule.cron,
+                timezone=AGENCY_TZ,
+                owner_id=ops_manager.id,
+                backup_owner_id=admin.id,
+                runbook=schedule.runbook,
+                window_minutes=schedule.window_minutes,
+                next_run_at=cron_next(schedule.cron, now, AGENCY_TZ),
+            )
+        )
+    for rule in RULES:
+        db.add(
+            m.AlertRule(
+                key=rule.key,
+                name=rule.name,
+                description=rule.description,
+                severity=rule.severity,
+                owner_id=by_role[rule.owner][0].id,
+                backup_owner_id=by_role[rule.backup][0].id,
+                runbook=rule.runbook,
+                threshold=rule.threshold,
+            )
+        )
+    db.add(
+        m.SystemState(
+            key="history",
+            value={"anchor": anchor.isoformat(), "start": history_start(anchor).isoformat()},
+            updated_at=now,
+        )
+    )
+    db.flush()
+    return True
+
+
+def _people(db: Session, now: datetime) -> list[m.Person]:
+    people = []
+    for name, role in PEOPLE:
+        first, last = name.lower().split()
+        person = m.Person(
+            email=f"{first}.{last}@{EMAIL_DOMAIN}",
+            name=name,
+            role=role,
+            # No password. Demo people sign in with one click and only when DEMO_MODE is on.
+            password_hash=None,
+            active=True,
+            is_demo=True,
+            created_at=now,
+        )
+        db.add(person)
+        people.append(person)
+    db.flush()
+    return people
