@@ -30,6 +30,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+from callboard.domain import health as h
 from callboard.domain import terms as t
 
 SCHEMA = "app"
@@ -190,6 +191,77 @@ class Ownership(Base):
     )
     handoff_note: Mapped[str] = mapped_column(Text, server_default=text("''"))
     updated_at: Mapped[datetime]
+
+
+class Absence(Base):
+    """A person is out from one day to another, both included."""
+
+    __tablename__ = "absences"
+    __table_args__ = (
+        CheckConstraint("last_day >= first_day", name="ends_after_it_starts"),
+        Index("ix_absences_person_id_days", "person_id", "first_day", "last_day"),
+    )
+
+    id: Mapped[Id]
+    person_id: Mapped[PersonRef]
+    first_day: Mapped[date] = mapped_column(Date)
+    last_day: Mapped[date] = mapped_column(Date)
+    note: Mapped[str] = mapped_column(Text, server_default=text("''"))
+    created_by: Mapped[PersonRef]
+    created_at: Mapped[datetime]
+
+
+class HealthIncident(Base):
+    """Trouble with one account: a warning, a restriction, a ban, or no way in."""
+
+    __tablename__ = "health_incidents"
+    __table_args__ = (
+        one_of("kind", h.IncidentKind, "kind"),
+        one_of("state", h.IncidentState, "state"),
+        CheckConstraint("char_length(btrim(summary)) >= 10", name="summary_says_something"),
+        # An active incident always has a date for the next look. An ended one has its end.
+        CheckConstraint(
+            f"state NOT IN ({t.sql_list(tuple(sorted(h.ACTIVE)))}) OR follow_up_due IS NOT NULL",
+            name="active_has_a_follow_up",
+        ),
+        CheckConstraint(
+            f"(state IN ({t.sql_list(tuple(sorted(h.ENDED)))})) = (ended_at IS NOT NULL)",
+            name="ended_has_its_time",
+        ),
+    )
+
+    id: Mapped[Id]
+    account_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("app.accounts.id"), index=True)
+    kind: Mapped[str] = mapped_column(Text)
+    state: Mapped[str] = mapped_column(Text, server_default=text("'open'"), index=True)
+    summary: Mapped[str] = mapped_column(Text)
+    platform_reference: Mapped[str | None] = mapped_column(Text)
+    owner_id: Mapped[PersonRef]
+    opened_by: Mapped[PersonRef]
+    opened_at: Mapped[datetime]
+    follow_up_due: Mapped[date | None] = mapped_column(Date)
+    ended_at: Mapped[datetime | None]
+    updated_at: Mapped[datetime]
+    # The same request sent twice opens one incident.
+    idempotency_key: Mapped[str | None] = mapped_column(Text, unique=True)
+
+
+class HealthIncidentEvent(Base):
+    """The timeline of an incident. Append only, like the audit log."""
+
+    __tablename__ = "health_incident_events"
+    __table_args__ = (one_of("kind", ("opened", "note", "moved"), "kind"),)
+
+    id: Mapped[Id]
+    incident_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("app.health_incidents.id"), index=True
+    )
+    at: Mapped[datetime]
+    actor_id: Mapped[PersonRef]
+    kind: Mapped[str] = mapped_column(Text)
+    from_state: Mapped[str | None] = mapped_column(Text)
+    to_state: Mapped[str | None] = mapped_column(Text)
+    body: Mapped[str] = mapped_column(Text, server_default=text("''"))
 
 
 class Integration(Base):

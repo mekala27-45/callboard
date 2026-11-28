@@ -3,6 +3,8 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 import pytest
+from alembic.autogenerate import compare_metadata
+from alembic.migration import MigrationContext
 from sqlalchemy import Engine, func, select, text
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
@@ -32,6 +34,84 @@ def test_every_migration_goes_down_and_comes_back(migrated: Engine) -> None:
     upgrade(migrated)
     assert table_names(migrated) == before
     assert {"people", "figure_status", "inbox", "jobs"} <= before
+
+
+def test_the_models_and_the_migrations_describe_the_same_tables(migrated: Engine) -> None:
+    # A column added to a model and forgotten in a migration works in every test that
+    # builds its tables from the migrations, and fails on the first deploy.
+    def app_schema_only(name: str | None, kind: str, _parent: object) -> bool:
+        return kind != "schema" or name == "app"
+
+    with migrated.connect() as connection:
+        context = MigrationContext.configure(
+            connection, opts={"include_schemas": True, "include_name": app_schema_only}
+        )
+        differences = compare_metadata(context, m.Base.metadata)
+    # Two things the migrations build that models cannot describe: the version table of
+    # the migration tool, and the trigram indexes that search uses.
+    unexplained = [
+        difference
+        for difference in differences
+        if not (
+            (difference[0] == "remove_table" and difference[1].name == "alembic_version")
+            or (difference[0] == "remove_index" and str(difference[1].name).endswith("_trgm"))
+        )
+    ]
+    assert unexplained == []
+
+
+def test_the_timeline_of_an_incident_cannot_be_changed_or_deleted(
+    agency: Context, db: Session
+) -> None:
+    account = db.scalars(select(m.Account)).first()
+    person = db.scalars(select(m.Person)).first()
+    assert account is not None and person is not None
+    now = agency.clock.now()
+    incident = m.HealthIncident(
+        account_id=account.id,
+        kind="warning",
+        summary="The platform sent a community guidelines warning.",
+        owner_id=person.id,
+        opened_by=person.id,
+        opened_at=now,
+        updated_at=now,
+        follow_up_due=local_day(now) + timedelta(days=2),
+    )
+    db.add(incident)
+    db.flush()
+    db.add(
+        m.HealthIncidentEvent(incident_id=incident.id, at=now, actor_id=person.id, kind="opened")
+    )
+    db.commit()
+    for statement in (
+        "UPDATE app.health_incident_events SET body = 'rewritten'",
+        "DELETE FROM app.health_incident_events",
+    ):
+        with pytest.raises(DBAPIError, match="append only"):
+            db.execute(text(statement))
+        db.rollback()
+
+
+def test_an_active_incident_cannot_be_stored_without_a_follow_up_date(
+    agency: Context, db: Session
+) -> None:
+    account = db.scalars(select(m.Account)).first()
+    person = db.scalars(select(m.Person)).first()
+    assert account is not None and person is not None
+    now = agency.clock.now()
+    db.add(
+        m.HealthIncident(
+            account_id=account.id,
+            kind="ban",
+            summary="The account was banned this morning.",
+            owner_id=person.id,
+            opened_by=person.id,
+            opened_at=now,
+            updated_at=now,
+        )
+    )
+    with pytest.raises(IntegrityError, match="active_has_a_follow_up"):
+        db.flush()
 
 
 def test_the_seed_writes_the_agency_once(agency: Context, db: Session) -> None:
