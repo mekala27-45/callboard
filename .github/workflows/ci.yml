@@ -49,8 +49,14 @@ jobs:
         run: uv run python scripts/check_boundaries.py
       - name: the service contract on file is the one the code produces
         run: uv run python scripts/export_openapi.py --check
+      - name: every Python package is under an allowed licence
+        run: uv run python scripts/check_licences.py --python
       - name: tests
         run: uv run pytest -m "not e2e and not property" --cov --cov-report=term
+      # A known vulnerability in a dependency is a warning on the run, not a red build. A red
+      # build would stop every deploy on the day an advisory comes out, the fix included.
+      - name: known vulnerabilities in the Python packages
+        run: uv run pip-audit || echo "::warning::pip-audit found a known vulnerability. Read this step."
 
   invariant:
     name: invariant
@@ -106,6 +112,24 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - name: every interface package is under an allowed licence
+        run: python3 ../scripts/check_licences.py --interface
+      - name: known vulnerabilities in what the interface ships
+        run: pnpm audit --prod || echo "::warning::pnpm audit found a known vulnerability. Read this step."
+
+  secrets:
+    name: secrets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # Every commit, not only the files as they are now. A secret that was committed and
+      # removed again is still a leaked secret.
+      - name: no secret in any commit
+        run: >-
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0
+          git /repo --redact --no-banner --exit-code 1
 
   image:
     name: image
