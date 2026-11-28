@@ -1,0 +1,112 @@
+name: monitor
+
+# The outside view. Every fifteen minutes a runner that shares nothing with the host signs in
+# to the live service, reads a roll up and checks that nothing is silently stale. The result
+# is posted back to the console, which is where the uptime figure on the Systems page comes
+# from. A failure opens an issue labeled incident. The next pass closes it.
+#
+# The job itself always ends green. The host deploys a commit only when every check on it
+# has passed, and a red monitor on the newest commit would then block the very fix it asks for.
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+    inputs:
+      expect_commit:
+        description: Fail unless this commit is live. Used after a deploy.
+        required: false
+        default: ""
+      retry_for:
+        description: Seconds to keep trying. A deploy needs a few minutes.
+        required: false
+        default: "90"
+
+permissions:
+  contents: read
+  issues: write
+
+env:
+  # The public address of the live service. It is not a secret. Empty until the first deploy.
+  LIVE_URL: ""
+
+concurrency:
+  group: monitor
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: outside check
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - name: smoke test the live service
+        id: smoke
+        env:
+          MACHINE_TOKEN: ${{ secrets.MACHINE_TOKEN }}
+          EXPECT_COMMIT: ${{ inputs.expect_commit }}
+          RETRY_FOR: ${{ inputs.retry_for || '90' }}
+        run: |
+          if [ -z "$LIVE_URL" ]; then
+            echo "There is no live address yet, so there is nothing to check."
+            exit 0
+          fi
+          arguments="--report --source github-actions --json result.json --retry-for $RETRY_FOR"
+          if [ -n "$EXPECT_COMMIT" ]; then arguments="$arguments --expect-commit $EXPECT_COMMIT"; fi
+          python3 scripts/smoke.py $arguments || true
+          test -f result.json || echo '{"ok": false, "failed": ["the smoke test did not run"], "checks": []}' > result.json
+          echo "ran=yes" >> "$GITHUB_OUTPUT"
+      - name: open or close the incident issue
+        if: steps.smoke.outputs.ran == 'yes'
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const fs = require('fs');
+            const result = JSON.parse(fs.readFileSync('result.json', 'utf8'));
+            const title = 'Outside monitor: the live service failed its check';
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const now = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+            const open = await github.rest.issues.listForRepo({
+              ...context.repo, state: 'open', labels: 'incident', per_page: 50,
+            });
+            const existing = open.data.find((issue) => issue.title === title);
+            const lines = (result.checks || []).map(
+              (check) => `- ${check.ok ? 'ok' : 'FAILED'} ${check.name}: ${check.detail}`,
+            );
+            core.summary.addHeading(result.ok ? 'All checks passed' : 'The check failed', 3);
+            core.summary.addRaw(lines.join('\n') || 'No checks ran.', true);
+            await core.summary.write();
+            if (!result.ok && !existing) {
+              await github.rest.issues.create({
+                ...context.repo,
+                title,
+                labels: ['incident'],
+                body: [
+                  `The outside check failed at ${now}.`,
+                  '',
+                  `Failed: ${(result.failed || []).join(', ')}`,
+                  '',
+                  ...lines,
+                  '',
+                  `Commit that was live: ${result.commit || 'unknown'}`,
+                  `Run: ${run}`,
+                  '',
+                  'Start with docs/runbooks/monitor-failed.md. This issue closes itself on the next pass.',
+                ].join('\n'),
+              });
+            } else if (!result.ok && existing) {
+              core.notice(`Still failing. Issue #${existing.number} stays open.`);
+            } else if (result.ok && existing) {
+              await github.rest.issues.createComment({
+                ...context.repo,
+                issue_number: existing.number,
+                body: `The outside check passed again at ${now}. Run: ${run}`,
+              });
+              await github.rest.issues.update({
+                ...context.repo, issue_number: existing.number, state: 'closed',
+              });
+            }
+            if (!result.ok && context.payload.inputs && context.payload.inputs.expect_commit) {
+              core.warning(`The expected commit is not live and healthy: ${(result.failed || []).join(', ')}`);
+            }

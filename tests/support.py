@@ -247,15 +247,13 @@ def build_stack(
             sessions=sessionmaker(engine, expire_on_commit=False),
             upstream=vendor,
         )
-        console = cleanup.enter_context(TestClient(assemble(context)))
+        console = cleanup.enter_context(TestClient(assemble(context, simulator)))
         simulator.console = console
         emitter = Emitter(simulator)
         emitter.prepare()
         with context.sessions.begin() as session:
             seed(session, settings, clock.now(), world, history_days=history_days)
             request_history(session, clock.now())
-            # The alert evaluator arrives with the alerts step. Until then its schedule is off.
-            session.execute(text("UPDATE app.schedules SET enabled = false WHERE name = 'alerts'"))
         yield Stack(
             ctx=context,
             sim=simulator,
@@ -265,3 +263,18 @@ def build_stack(
             emitter=emitter,
             worker=Worker(context, rng=random.Random(jitter_seed)),
         )
+
+
+ORIGIN = {"Origin": "http://testserver"}
+
+
+def sign_in(client: TestClient, role: str, nth: int = 0) -> dict[str, Any]:
+    """Sign in as the nth seeded demo person with a role, the way the demo page does."""
+    client.cookies.clear()
+    people = [p for p in client.get("/api/session/demo").json() if p["role"] == role]
+    response = client.post(
+        "/api/session/demo", json={"person_id": people[nth]["id"]}, headers=ORIGIN
+    )
+    assert response.status_code == 200, response.text
+    me: dict[str, Any] = response.json()
+    return me

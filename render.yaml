@@ -1,0 +1,32 @@
+# Render blueprint. One web service on the smallest paid instance (0.5 CPU, 512 MB). The
+# image runs the web process, the worker and the simulator's emitter under a small supervisor.
+#
+# No secret is written here. Render makes three of them itself when the blueprint is first
+# applied and keeps them. The database address and the model key are typed in by hand at
+# that moment. docs/environments.md says what each value is for.
+
+services:
+  - type: web
+    name: callboard
+    runtime: docker
+    plan: 0.5c-512mb
+    region: virginia
+    branch: main
+    # A commit on main is deployed only after every CI check on it has passed.
+    autoDeployTrigger: checksPass
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: WEBHOOK_SECRET
+        generateValue: true
+      - key: MACHINE_TOKEN
+        generateValue: true
+      - key: DEMO_MODE
+        value: "1"
+      - key: ENVIRONMENT
+        value: live

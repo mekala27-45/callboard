@@ -20,6 +20,7 @@ class Settings:
     webhook_secret: str
     machine_token: str
     public_base_url: str
+    internal_base_url: str
     demo_mode: bool
     environment: str
     commit: str
@@ -30,7 +31,9 @@ class Settings:
 
     @property
     def upstream_base_url(self) -> str:
-        return self.public_base_url.rstrip("/") + "/upstream"
+        """Where the connectors find the vendors. The simulator is mounted in the web process,
+        so the worker reaches it inside the container, not out through the public edge."""
+        return self.internal_base_url + "/upstream"
 
     @property
     def secure_cookies(self) -> bool:
@@ -53,12 +56,14 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
             "Missing environment values: " + ", ".join(missing) + ". See docs/environments.md."
         )
     public = env.get("PUBLIC_BASE_URL") or env.get("RENDER_EXTERNAL_URL") or "http://127.0.0.1:8000"
+    internal = env.get("INTERNAL_BASE_URL") or f"http://127.0.0.1:{env.get('PORT') or '8000'}"
     return Settings(
         database_url=normalize_database_url(env["DATABASE_URL"]),
         secret_key=env["SECRET_KEY"],
         webhook_secret=env["WEBHOOK_SECRET"],
         machine_token=env["MACHINE_TOKEN"],
         public_base_url=public.rstrip("/"),
+        internal_base_url=internal.rstrip("/"),
         demo_mode=env.get("DEMO_MODE", "0") == "1",
         environment=env.get("ENVIRONMENT", "local"),
         commit=env.get("RENDER_GIT_COMMIT") or env.get("CALLBOARD_COMMIT") or "unknown",

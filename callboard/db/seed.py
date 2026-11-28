@@ -18,7 +18,7 @@ from callboard.domain.terms import (
     IntegrationState,
     Role,
 )
-from callboard.ingest.vault import seal
+from callboard.ingest.vault import VaultError, seal, unseal
 from callboard.ops.rules import RULES
 from callboard.queue.catalog import SCHEDULES
 from callboard.settings import AGENCY_TZ, Settings
@@ -205,3 +205,26 @@ def _people(db: Session, now: datetime) -> list[m.Person]:
         people.append(person)
     db.flush()
     return people
+
+
+def reseal_vendor_credentials(db: Session, settings: Settings) -> int:
+    """Write the vendors' client secrets again if what is stored no longer opens or matches.
+
+    The simulated vendors derive their client secrets from MACHINE_TOKEN, and the console
+    keeps them sealed with SECRET_KEY. Change either value in the host settings and every
+    stored credential is dead. With real vendors a person would type the new credentials
+    into the console. Here boot can work them out, so a changed value heals itself on the
+    next start. Returns how many integrations were written.
+    """
+    written = 0
+    for row in db.scalars(select(m.Integration)):
+        wanted = client_secret_for(settings.machine_token, row.kind)
+        try:
+            current = unseal(settings.secret_key, row.credential_cipher)
+        except VaultError:
+            current = None
+        if current != wanted:
+            row.credential_cipher = seal(settings.secret_key, wanted)
+            row.token_cipher, row.token_expires_at = None, None
+            written += 1
+    return written

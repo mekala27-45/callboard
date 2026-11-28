@@ -115,10 +115,10 @@ def build_simulator(
     history_days: int = HISTORY_DAYS,
 ) -> Simulator:
     clock = clock or SystemClock()
-    engine = engine or make_engine(settings.database_url, pool_size=2)
+    engine = engine or make_engine(settings.database_url, pool_size=1, max_overflow=1)
     if creators is None:
         creators = build_world(anchor or stored_anchor(engine) or local_day(clock.now()))
-    target = settings.webhook_target or settings.public_base_url
+    target = settings.webhook_target or settings.internal_base_url
     return Simulator(
         settings=settings,
         clock=clock,

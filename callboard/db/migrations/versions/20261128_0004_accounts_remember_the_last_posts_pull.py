@@ -2,7 +2,7 @@
 
 Revision ID: 0004
 Revises: 0003
-Create Date: 2026-11-28 14:40:00
+Create Date: 2026-11-28 13:52:42
 
 posts_complete_through is the vendor's clock: how far the vendor says we have seen. A job
 that resumes after a wait also needs our own clock, to skip the accounts it already finished.

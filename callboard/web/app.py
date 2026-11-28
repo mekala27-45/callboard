@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import contextlib
 import logging
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from pathlib import Path
 
+import anyio.to_thread
 from fastapi import FastAPI, Request, Response
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -14,6 +17,7 @@ from callboard.context import Context
 from callboard.log import correlation_id, event, new_correlation_id
 from callboard.web.errors import install_error_handlers, not_found
 from callboard.web.routes import routers
+from callboard.web.routes.session import session_router
 
 logger = logging.getLogger("callboard.web")
 
@@ -24,6 +28,15 @@ CONTENT_SECURITY_POLICY = (
     "form-action 'self'"
 )
 NOT_INTERFACE = ("api/", "webhooks/", "upstream/", "healthz", "readyz", "status")
+# Requests run in threads and nearly every one needs a database connection. The pool lends
+# five at most, so a larger crowd of threads would only stand in line for it.
+REQUEST_THREADS = 8
+
+
+@contextlib.asynccontextmanager
+async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    anyio.to_thread.current_default_thread_limiter().total_tokens = REQUEST_THREADS
+    yield
 
 
 def create_console_app(ctx: Context) -> FastAPI:
@@ -33,9 +46,11 @@ def create_console_app(ctx: Context) -> FastAPI:
         docs_url=None,
         redoc_url=None,
         openapi_url="/api/openapi.json",
+        lifespan=_lifespan,
     )
     app.state.ctx = ctx
     install_error_handlers(app)
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
 
     @app.middleware("http")
     async def _request_scope(
@@ -64,6 +79,7 @@ def create_console_app(ctx: Context) -> FastAPI:
             )
         return response
 
+    app.include_router(session_router(ctx.settings.demo_mode))
     for router in routers:
         app.include_router(router)
     return app

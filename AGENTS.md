@@ -27,14 +27,15 @@ cd ui && pnpm gen:api
 
 - `legacy/` after its first commit. It is a stand in for an old script and stays as it was written.
 - `docs/incidents/`, `docs/drills/` and the entries in `docs/ai-review-log.md`. They record real events. Add new entries only for things that happened.
-- A migration that has been released. Write a new one.
+- A migration that has been released. Write a new one. A new migration must leave the release before it working, because two releases run side by side for a minute or two during a deploy.
 - `callboard/trust/` without a test that fails before the change.
 
 ## Boundaries
 
 - Code outside `callboard/upstream` never imports it and never reads the `upstream` schema. The console talks to the simulator over HTTP, the way it would talk to a vendor.
 - `callboard/domain` holds pure rules. No web, database or HTTP imports.
-- Time comes from the `Clock` in the context. Never call `datetime.now()` or `time.sleep()` in application code.
+- Time comes from the `Clock` in the context. Never call `datetime.now()` or `time.sleep()` in application code. Only `callboard/clock.py` reads the system clock, and only `callboard/boot.py` sleeps, while it waits for the database.
+- `scripts/check_boundaries.py` enforces all three. Change the rule and the script together, never the script alone.
 
 ## Data and secrets
 

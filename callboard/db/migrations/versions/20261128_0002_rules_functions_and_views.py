@@ -2,7 +2,7 @@
 
 Revision ID: 0002
 Revises: 0001
-Create Date: 2026-11-28 13:10:00
+Create Date: 2026-11-28 12:58:20
 
 What tables alone cannot say: the audit log is append only, the reconciliation is one query,
 and a roll up starts from the cells that should exist, not from the cells that happen to.

@@ -32,9 +32,15 @@ def build_context(
     clock: Clock | None = None,
     upstream: httpx2.Client | None = None,
     pool_size: int = 5,
+    max_overflow: int = 2,
     fast_commits: bool = False,
 ) -> Context:
-    engine = make_engine(settings.database_url, pool_size=pool_size, fast_commits=fast_commits)
+    engine = make_engine(
+        settings.database_url,
+        pool_size=pool_size,
+        max_overflow=max_overflow,
+        fast_commits=fast_commits,
+    )
     return Context(
         settings=settings,
         clock=clock or SystemClock(),

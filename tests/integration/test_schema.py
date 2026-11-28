@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import date, timedelta
 
 import pytest
 from sqlalchemy import Engine, func, select, text
@@ -11,7 +11,8 @@ from callboard.context import Context
 from callboard.db import models as m
 from callboard.db.migrate import downgrade, upgrade
 from callboard.db.seed import seed
-from callboard.domain.days import local_day
+from callboard.domain.days import day_range, local_day
+from callboard.domain.terms import RevenueType
 from callboard.ingest.vault import unseal
 from callboard.world import client_secret_for, history_start
 
@@ -177,3 +178,34 @@ def test_the_grid_starts_where_the_history_starts(agency: Context, db: Session) 
         {"first": first - timedelta(days=30), "last": today},
     )
     assert earliest == first
+
+
+def test_the_cell_grid_lists_every_cell_that_should_exist_and_no_other(
+    agency: Context, db: Session
+) -> None:
+    today = local_day(agency.clock.now())
+    first, last = today - timedelta(days=5), today
+    newest = db.scalars(select(m.Account).order_by(m.Account.id)).first()
+    assert newest is not None
+    newest.opened_on = today - timedelta(days=2)  # an account that opened inside the period
+    db.flush()
+
+    expected: set[tuple[str, int, int | None, date, str]] = set()
+    for creator in db.scalars(select(m.Creator)):
+        for day in day_range(max(first, creator.start_date), last):
+            expected |= {("revenue", creator.id, None, day, kind.value) for kind in RevenueType}
+    for account in db.scalars(select(m.Account)):
+        for day in day_range(max(first, account.opened_on), last):
+            expected.add(("clicks", account.creator_id, account.id, day, "clicks"))
+            for metric in ("followers", "views", "likes"):
+                expected.add(("social", account.creator_id, account.id, day, metric))
+
+    grid = text("SELECT kind, creator_id, account_id, day, sub_key FROM app.figure_grid(:a, :b)")
+    rows = [tuple(row) for row in db.execute(grid, {"a": first, "b": last})]
+    assert len(rows) == len(expected) == 3 * 6 * 7 + 25 * 6 * 4 + 3 * 4
+    assert set(rows) == expected
+    # Every cell of the grid comes back from figure_cells, written or not.
+    cells = text("SELECT count(*), count(checked_at) FROM app.figure_cells(:a, :b)")
+    assert tuple(db.execute(cells, {"a": first, "b": last}).one()) == (len(expected), 0)
+    assert db.execute(grid, {"a": date(2020, 1, 1), "b": date(2020, 1, 3)}).all() == []
+    assert db.execute(grid, {"a": last, "b": first}).all() == []  # a period that runs backwards

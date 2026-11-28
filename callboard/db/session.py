@@ -5,17 +5,24 @@ from typing import Any
 from sqlalchemy import Engine, create_engine, event
 
 
-def make_engine(url: str, *, pool_size: int = 5, fast_commits: bool = False) -> Engine:
+def make_engine(
+    url: str, *, pool_size: int = 5, max_overflow: int = 2, fast_commits: bool = False
+) -> Engine:
     """One engine per process.
 
     Session settings are sent after connect, not as startup options, because the hosted
     connection pooler reads the options string for its own routing. Server side prepared
     statements stay off for the same reason: they do not survive a pooled connection.
+
+    The hosted pooler allows fifteen sessions, and two containers run side by side for a
+    moment during a deploy. So one container keeps six connections open when it is quiet
+    (web 2, worker 3, emitter 1) and borrows a few more only while it is busy. Borrowed
+    connections are closed as soon as they are handed back.
     """
     engine = create_engine(
         url,
         pool_size=pool_size,
-        max_overflow=2,
+        max_overflow=max_overflow,
         pool_pre_ping=True,
         pool_recycle=300,
         connect_args={"prepare_threshold": None, "application_name": "callboard"},
@@ -29,6 +36,9 @@ def make_engine(url: str, *, pool_size: int = 5, fast_commits: bool = False) -> 
             # The planner overestimates the grid functions and then spends half a second
             # compiling a query that runs in ten milliseconds. Short queries only, so no JIT.
             cursor.execute("SET jit = off")
+            # A ninety day roll up sorts about fifty thousand cells. The default of a few
+            # megabytes sends that sort to disk.
+            cursor.execute("SET work_mem = '16MB'")
             if fast_commits:
                 # Tests only. A crash may lose the last commits, which a test run can afford.
                 cursor.execute("SET synchronous_commit = off")

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import logging
 import random
 import signal
@@ -192,13 +193,28 @@ class Worker:
             return record.id
 
 
-def main() -> None:
-    """The worker process: a few job threads and one scheduler thread."""
+def main(argv: list[str] | None = None) -> int:
+    """The worker process: a few job threads and one scheduler thread.
+
+    With --drain it runs what is queued and due, then exits. That is for a one off catch up
+    and for checks that need the real process without a long running one.
+    """
     from callboard import tasks  # noqa: F401  registers every handler
     from callboard.queue.scheduler import tick
 
+    parser = argparse.ArgumentParser(prog="python -m callboard.queue")
+    parser.add_argument("--drain", action="store_true", help="run what is due, then exit")
+    options = parser.parse_args(argv)
+
     configure_logging()
-    ctx = build_context(load_settings(), pool_size=WORKER_THREADS + 2)
+    ctx = build_context(load_settings(), pool_size=WORKER_THREADS, max_overflow=2)
+    if options.drain:
+        ran = Worker(ctx, name="drain").drain()
+        event(logger, "worker.drained", jobs=ran)
+        ctx.upstream.close()
+        ctx.engine.dispose()
+        return 0
+
     stop = threading.Event()
     for name in (signal.SIGTERM, signal.SIGINT):
         signal.signal(name, lambda *_: stop.set())
@@ -231,7 +247,4 @@ def main() -> None:
     for thread in threads:
         thread.join(timeout=10)
     event(logger, "worker.stopped")
-
-
-if __name__ == "__main__":
-    main()
+    return 0

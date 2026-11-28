@@ -8,6 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from sqlalchemy.exc import OperationalError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from callboard.log import correlation_id, event
@@ -105,6 +106,14 @@ def install_error_handlers(app: FastAPI) -> None:
         code = _DEFAULT_CODES.get(exc.status_code, "error")
         message = str(exc.detail) if exc.status_code != 404 else not_found().message
         return _body(exc.status_code, code, message)
+
+    @app.exception_handler(OperationalError)
+    async def _database(request: Request, exc: OperationalError) -> JSONResponse:
+        # No connection to be had, or the database went away mid request. Worth a retry.
+        event(logger, "request.database_unavailable", logging.ERROR, path=request.url.path)
+        response = _body(503, "unavailable", "The database did not answer. Try again in a moment.")
+        response.headers["Retry-After"] = "5"
+        return response
 
     @app.exception_handler(Exception)
     async def _unexpected(request: Request, exc: Exception) -> JSONResponse:

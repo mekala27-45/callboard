@@ -13,7 +13,7 @@ from callboard.db import models as m
 from callboard.domain.terms import IntegrationState
 from callboard.ingest import integrations
 from callboard.ingest.payloads import TokenGrant, guard
-from callboard.ingest.vault import seal, unseal
+from callboard.ingest.vault import VaultError, seal, unseal
 
 DEFAULT_WAIT = timedelta(seconds=30)
 TOKEN_MARGIN = timedelta(seconds=30)
@@ -78,7 +78,10 @@ class Vendor:
             # Do not keep knocking on a door that was closed on us.
             raise NeedsReconnect(f"{self.kind} is {state.replace('_', ' ')}.")
         if cipher and expires_at and expires_at > now + TOKEN_MARGIN:
-            self._token = unseal(self.ctx.settings.secret_key, cipher)
+            try:
+                self._token = unseal(self.ctx.settings.secret_key, cipher)
+            except VaultError:
+                return self._grant()  # a token we cannot open is a token we do not have
             self._token_expires_at = expires_at
             return self._token
         return self._grant()
@@ -86,7 +89,13 @@ class Vendor:
     def _grant(self) -> str:
         with self.ctx.sessions() as db:
             row = db.scalars(select(m.Integration).where(m.Integration.kind == self.kind)).one()
-            secret = unseal(self.ctx.settings.secret_key, row.credential_cipher)
+            cipher = row.credential_cipher
+        try:
+            secret = unseal(self.ctx.settings.secret_key, cipher)
+        except VaultError as exc:
+            reason = "The stored credentials cannot be opened. SECRET_KEY has probably changed."
+            integrations.note_reconnect_needed(self.ctx, self.kind, reason)
+            raise NeedsReconnect(f"{self.kind}: the stored credentials cannot be opened.") from exc
         try:
             response = self.ctx.upstream.post(
                 "/oauth/token",

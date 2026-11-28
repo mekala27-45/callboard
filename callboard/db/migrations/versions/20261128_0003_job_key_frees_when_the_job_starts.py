@@ -2,7 +2,7 @@
 
 Revision ID: 0003
 Revises: 0002
-Create Date: 2026-11-28 14:05:00
+Create Date: 2026-11-28 13:52:42
 
 The first index kept a dedupe key taken while its job was running. A request that arrived
 during the run was then dropped, and the running job could already have read the older state.

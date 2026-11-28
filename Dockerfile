@@ -19,14 +19,17 @@ WORKDIR /app
 COPY pyproject.toml uv.lock README.md ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY callboard/ callboard/
+COPY docs/runbooks/ docs/runbooks/
 COPY --from=interface /ui/dist callboard/web/static
 RUN uv sync --frozen --no-dev
 
+# Three threaded processes share 512 MB. Two malloc arenas each, not one per thread.
 ARG GIT_COMMIT=unknown
 ENV CALLBOARD_COMMIT=$GIT_COMMIT \
+    MALLOC_ARENA_MAX=2 \
     PATH="/app/.venv/bin:$PATH"
 
 RUN useradd --system --uid 10001 callboard
 USER callboard
 EXPOSE 8000
-CMD ["sh", "-c", "exec uvicorn callboard.asgi:create_app --factory --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["python", "-m", "callboard.supervisor"]
