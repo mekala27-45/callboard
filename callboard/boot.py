@@ -18,7 +18,7 @@ from callboard import __version__
 from callboard.context import build_context
 from callboard.db import models as m
 from callboard.db.migrate import upgrade
-from callboard.db.seed import reseal_vendor_credentials, seed
+from callboard.db.seed import reseal_vendor_credentials, seed, sync_catalog
 from callboard.ingest.pulls import request_history
 from callboard.log import configure_logging, event
 from callboard.settings import load_settings
@@ -64,6 +64,8 @@ def boot() -> None:
             # The console and the simulator are seeded from the same roster, so they agree
             # on every reference.
             seeded = seed(db, settings, now, simulator.creators)
+            # A release may bring a schedule or an alert rule that this database has not seen.
+            catalog_rows_added = 0 if seeded else sync_catalog(db, now)
             resealed = reseal_vendor_credentials(db, settings)
             requested = request_history(db, now)
             db.execute(
@@ -75,6 +77,7 @@ def boot() -> None:
             logger,
             "boot.done",
             seeded=seeded,
+            catalog_rows_added=catalog_rows_added,
             credentials_resealed=resealed,
             history_requested=requested,
         )

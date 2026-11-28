@@ -147,7 +147,36 @@ def seed(
                 backup_owner_id=admin.id,
             )
         )
+    db.flush()
+    sync_catalog(db, now)
+    db.add(
+        m.SystemState(
+            key="history",
+            value={"anchor": anchor.isoformat(), "start": first_day.isoformat()},
+            updated_at=now,
+        )
+    )
+    db.flush()
+    return True
+
+
+def sync_catalog(db: Session, now: datetime) -> int:
+    """Write the schedules and alert rules the code knows and the database does not have.
+
+    The seed runs once, and a later release can add a schedule or a rule. Boot calls this
+    every time, so the new row reaches a database that was seeded before it existed. A row
+    that is already there is left alone: its owner may have been changed since.
+    """
+    first_of: dict[str, m.Person] = {}
+    for person in db.scalars(select(m.Person).order_by(m.Person.id)):
+        first_of.setdefault(person.role, person)
+    ops_manager, admin = first_of[Role.OPS_MANAGER], first_of[Role.ADMIN]
+    added = 0
+    have = set(db.scalars(select(m.Schedule.name)))
     for schedule in SCHEDULES:
+        if schedule.name in have:
+            continue
+        added += 1
         db.add(
             m.Schedule(
                 name=schedule.name,
@@ -163,28 +192,25 @@ def seed(
                 next_run_at=cron_next(schedule.cron, now, AGENCY_TZ),
             )
         )
+    known = set(db.scalars(select(m.AlertRule.key)))
     for rule in RULES:
+        if rule.key in known:
+            continue
+        added += 1
         db.add(
             m.AlertRule(
                 key=rule.key,
                 name=rule.name,
                 description=rule.description,
                 severity=rule.severity,
-                owner_id=by_role[rule.owner][0].id,
-                backup_owner_id=by_role[rule.backup][0].id,
+                owner_id=first_of[rule.owner].id,
+                backup_owner_id=first_of[rule.backup].id,
                 runbook=rule.runbook,
                 threshold=rule.threshold,
             )
         )
-    db.add(
-        m.SystemState(
-            key="history",
-            value={"anchor": anchor.isoformat(), "start": first_day.isoformat()},
-            updated_at=now,
-        )
-    )
     db.flush()
-    return True
+    return added
 
 
 def _people(db: Session, now: datetime) -> list[m.Person]:
