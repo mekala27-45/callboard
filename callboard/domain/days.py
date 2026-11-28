@@ -25,6 +25,12 @@ def day_range(first: date, last: date) -> list[date]:
     return [first + timedelta(days=n) for n in range((last - first).days + 1)]
 
 
+def closed_days(now: datetime, count: int, tz: str = AGENCY_TZ) -> list[date]:
+    """The last `count` local days that have ended, oldest first."""
+    today = local_day(now, tz)
+    return [today - timedelta(days=n) for n in range(count, 0, -1)]
+
+
 def _field(spec: str, low: int, high: int) -> frozenset[int]:
     values: set[int] = set()
     for part in spec.split(","):

@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
+from callboard import tasks  # noqa: F401  registers the job handlers
 from callboard.asgi import assemble
 from callboard.clock import FakeClock
 from callboard.context import Context, build_context
@@ -22,7 +23,7 @@ from callboard.settings import Settings, normalize_database_url
 from callboard.upstream.app import create_upstream_app
 from callboard.upstream.emitter import Emitter
 from callboard.upstream.simulator import Simulator, init_schema
-from tests.support import ConsoleStub, reset_database, small_world
+from tests.support import ConsoleStub, Stack, build_stack, reset_database, small_world
 
 TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL", "postgresql://callboard:callboard@127.0.0.1:5432/callboard_test"
@@ -48,7 +49,7 @@ def settings() -> Settings:
 @pytest.fixture(scope="session")
 def migrated(settings: Settings) -> Iterator[Engine]:
     """A real Postgres, emptied and migrated once for the whole run."""
-    engine = make_engine(settings.database_url, pool_size=2, fast_commits=True)
+    engine = make_engine(settings.database_url, pool_size=6, fast_commits=True)
     with engine.begin() as connection:
         connection.execute(text("DROP SCHEMA IF EXISTS app CASCADE"))
         connection.execute(text("DROP SCHEMA IF EXISTS upstream CASCADE"))
@@ -129,3 +130,14 @@ def sim(
 def vendor(sim: Simulator) -> Iterator[TestClient]:
     with TestClient(create_upstream_app(sim, lambda _request: "test")) as test_client:
         yield test_client
+
+
+HISTORY_DAYS = 3
+
+
+@pytest.fixture
+def stack(settings: Settings, clock: FakeClock, clean: Engine) -> Iterator[Stack]:
+    """Three creators, three days of history, the first backfill requested but not yet run."""
+    world = small_world(local_day(clock.now()))
+    with build_stack(settings, clean, clock, world, HISTORY_DAYS) as linked:
+        yield linked

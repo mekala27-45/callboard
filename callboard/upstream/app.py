@@ -139,19 +139,28 @@ def admin(request: Request) -> str:
 Admin = Annotated[str, Depends(admin)]
 
 
-def available(db: Session, integration: str, now: datetime) -> None:
-    if faults.active(db, integration, FaultKind.DOWNTIME, now):
+Active = dict[FaultKind, Fault]
+
+
+def available(on: Active) -> None:
+    if FaultKind.DOWNTIME in on:
         raise VendorError(503, "unavailable", "Service unavailable.", {"Retry-After": "30"})
-    storm = faults.active(db, integration, FaultKind.RATE_LIMIT_STORM, now)
+    storm = on.get(FaultKind.RATE_LIMIT_STORM)
     if storm:
         wait = str(20 * storm.strength)
         raise VendorError(429, "rate_limited", "Too many requests.", {"Retry-After": wait})
 
 
-def authorised(sim: Simulator, request: Request, db: Session, integration: str) -> datetime:
-    """Every vendor route passes here: is the service up, is the token good, is there quota."""
+def authorised(
+    sim: Simulator, request: Request, db: Session, integration: str
+) -> tuple[datetime, Active]:
+    """Every vendor route passes here: is the service up, is the token good, is there quota.
+
+    Returns the time and the faults that are on, so a route asks for them once.
+    """
     now = sim.clock.now()
-    available(db, integration, now)
+    on = faults.active_all(db, integration, now)
+    available(on)
     scheme, _, raw = request.headers.get("Authorization", "").partition(" ")
     if scheme.lower() != "bearer" or not raw:
         raise VendorError(401, "invalid_token", "A bearer token is required.")
@@ -172,11 +181,11 @@ def authorised(sim: Simulator, request: Request, db: Session, integration: str) 
     if used > REQUESTS_PER_MINUTE:
         wait = 60 - int(now.timestamp()) % 60
         raise VendorError(429, "rate_limited", "Too many requests.", {"Retry-After": str(wait)})
-    return now
+    return now, on
 
 
-def fail_page(db: Session, integration: str, page: int, now: datetime) -> None:
-    fault = faults.active(db, integration, FaultKind.PARTIAL_FAILURE, now)
+def fail_page(on: Active, page: int) -> None:
+    fault = on.get(FaultKind.PARTIAL_FAILURE)
     if fault and page == int(fault.params.get("page", 2)):
         raise VendorError(500, "internal", "Something went wrong.")
 
@@ -204,9 +213,10 @@ def issue_token(body: TokenRequest, sim: Sim, db: Db) -> dict[str, Any]:
     now = sim.clock.now()
     if body.client_id not in {kind.value for kind in IntegrationKind}:
         raise VendorError(401, "invalid_client", "Unknown client.")
-    available(db, body.client_id, now)
+    on = faults.active_all(db, body.client_id, now)
+    available(on)
     expected = client_secret_for(sim.settings.machine_token, body.client_id)
-    refused = faults.active(db, body.client_id, FaultKind.TOKEN_EXPIRY, now)
+    refused = on.get(FaultKind.TOKEN_EXPIRY)
     if (
         body.grant_type != "client_credentials"
         or not hmac.compare_digest(body.client_secret, expected)
@@ -242,12 +252,12 @@ def metrics(
     tz: str = "UTC",
     cursor: str | None = None,
 ) -> dict[str, Any]:
-    now = authorised(sim, request, db, platform)
+    now, on = authorised(sim, request, db, platform)
     account_on(sim, platform, ref)
     agency_zone(tz)
     position = _decode(cursor)
     page = int(position.get("page", 1))
-    fail_page(db, platform, page, now)
+    fail_page(on, page)
     query = select(SocialDay).where(
         SocialDay.account_ref == ref, SocialDay.day.between(first, last)
     )
@@ -261,10 +271,10 @@ def metrics(
     more = len(rows) > PAGE_SIZE
     rows = rows[:PAGE_SIZE]
     next_cursor = _encode({"page": page + 1, "after": rows[-1].day.isoformat()}) if more else None
-    dropping = faults.active(db, platform, FaultKind.DROPS, now)
+    dropping = on.get(FaultKind.DROPS)
     if dropping:
         rows = [r for r in rows if not faults.hits(dropping, f"{ref}|{r.day}")]
-    changed = faults.active(db, platform, FaultKind.SCHEMA_CHANGE, now) is not None
+    changed = FaultKind.SCHEMA_CHANGE in on
     data = [
         {
             "date": row.day.isoformat(),
@@ -294,11 +304,11 @@ def posts(
     since: datetime | None = None,
     cursor: str | None = None,
 ) -> dict[str, Any]:
-    now = authorised(sim, request, db, platform)
+    now, on = authorised(sim, request, db, platform)
     account_on(sim, platform, ref)
     position = _decode(cursor)
     page = int(position.get("page", 1))
-    fail_page(db, platform, page, now)
+    fail_page(on, page)
     after_at = datetime.fromisoformat(position["at"]) if "at" in position else (since or EPOCH)
     after_id = str(position.get("id", ""))
     rows = list(
@@ -319,11 +329,11 @@ def posts(
     last_at, last_id = (rows[-1].published_at, rows[-1].id) if rows else (after_at, after_id)
     # The page number counts within one pull and starts again once the pull has drained.
     resume = {"at": last_at.isoformat(), "id": last_id, "page": page + 1 if more else 1}
-    if page > 1 and after_id and faults.active(db, platform, FaultKind.DUPLICATES, now):
+    if page > 1 and after_id and FaultKind.DUPLICATES in on:
         repeated = db.get(TruthPost, after_id)
         if repeated is not None:
             rows.insert(0, repeated)  # pages overlap by one item
-    changed = faults.active(db, platform, FaultKind.SCHEMA_CHANGE, now) is not None
+    changed = FaultKind.SCHEMA_CHANGE in on
     data = [
         {"post_id": row.id, "kind": row.format, "published": int(row.published_at.timestamp())}
         if changed
@@ -343,11 +353,11 @@ def redeliver(body: RedeliveryRequest, request: Request, sim: Sim, db: Db) -> di
 
 @router.get("/subscriptions/v1/statements/{day}")
 def statement(day: date, request: Request, sim: Sim, db: Db, tz: str = "UTC") -> PlainTextResponse:
-    now = authorised(sim, request, db, "subscriptions")
+    now, on = authorised(sim, request, db, "subscriptions")
     agency_zone(tz)
     if now < faults.publish_time(db, day):
         raise VendorError(404, "not_published", "The statement for this day is not out yet.")
-    changed = faults.active(db, "subscriptions", FaultKind.SCHEMA_CHANGE, now) is not None
+    changed = FaultKind.SCHEMA_CHANGE in on
     text = build_statement(db, day, tz, shape="v2" if changed else "v1")
     return PlainTextResponse(text, media_type="text/csv")
 
@@ -356,13 +366,13 @@ def statement(day: date, request: Request, sim: Sim, db: Db, tz: str = "UTC") ->
 def link_summary(
     request: Request, sim: Sim, db: Db, day: date, tz: str = "UTC", cursor: str | None = None
 ) -> dict[str, Any]:
-    now = authorised(sim, request, db, "links")
+    now, on = authorised(sim, request, db, "links")
     agency_zone(tz)
     if day_close(day) > now:
         raise VendorError(404, "not_ready", "The day has not closed yet.")
     position = _decode(cursor)
     page = int(position.get("page", 1))
-    fail_page(db, "links", page, now)
+    fail_page(on, page)
     links = sorted(
         ref
         for ref, creator in sim.creator_of_account.items()
@@ -377,7 +387,7 @@ def link_summary(
             .group_by(TruthClick.link_ref)
         ).all()
     )
-    changed = faults.active(db, "links", FaultKind.SCHEMA_CHANGE, now) is not None
+    changed = FaultKind.SCHEMA_CHANGE in on
     data = [
         {"link_id": ref, "total": str(counted.get(ref, 0))}
         if changed

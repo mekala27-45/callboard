@@ -136,6 +136,21 @@ def active(db: Session, integration: str, kind: FaultKind, at: datetime) -> Faul
     ).first()
 
 
+def active_all(db: Session, integration: str, at: datetime) -> dict[FaultKind, Fault]:
+    """Every fault that is on for one integration right now, in one query."""
+    rows = db.scalars(
+        select(Fault)
+        .where(
+            Fault.integration == integration,
+            Fault.starts_at <= at,
+            Fault.ends_at > at,
+            or_(Fault.cleared_at.is_(None), Fault.cleared_at > at),
+        )
+        .order_by(Fault.id)
+    )
+    return {FaultKind(row.kind): row for row in rows}
+
+
 def overlapping(db: Session, integration: str, start: datetime, end: datetime) -> list[Fault]:
     """Faults that were on at any moment of a time range. The emitter checks each event's own
     time against these, so the outcome does not depend on how often the emitter runs."""

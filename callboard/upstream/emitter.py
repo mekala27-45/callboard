@@ -149,6 +149,7 @@ def queue_click_replay(db: Session, sim: Simulator, day: date, links: list[str] 
 class Emitter:
     def __init__(self, sim: Simulator) -> None:
         self.sim = sim
+        self._generated_for: date | None = None
 
     def prepare(self) -> date:
         """First start: create the tables, mark go live and write the history."""
@@ -165,18 +166,26 @@ class Emitter:
 
     def tick(self) -> dict[str, int]:
         now = self.sim.clock.now()
-        with self.sim.sessions.begin() as db:
-            anchor = go_live(db, self.sim, now)
-        generated = ensure_generated(
-            self.sim,
-            history_start(anchor, self.sim.history_days),
-            local_day(now) + timedelta(days=1),
-        )
+        today = local_day(now)
+        generated = 0
+        if self._generated_for != today:
+            with self.sim.sessions.begin() as db:
+                anchor = go_live(db, self.sim, now)
+            generated = ensure_generated(
+                self.sim,
+                history_start(anchor, self.sim.history_days),
+                today + timedelta(days=1),
+            )
+            self._generated_for = today
         with self.sim.sessions.begin() as db:
             queued = self._queue_live(db, now)
-        sent, failed = self._send_due(now)
-        with self.sim.sessions.begin() as db:
-            write_state(db, "emitter_tick", {"at": now.isoformat(), "sent": sent, "failed": failed})
+            down = [
+                source
+                for source in ("subscriptions", "links")
+                if faults.active(db, source, FaultKind.DOWNTIME, now)
+            ]
+            write_state(db, "emitter_tick", {"at": now.isoformat()})
+        sent, failed = self._send_due(now, down)
         return {"generated": generated, "queued": queued, "sent": sent, "failed": failed}
 
     def _queue_live(self, db: Session, now: datetime) -> int:
@@ -307,14 +316,9 @@ class Emitter:
         )
         return 1
 
-    def _send_due(self, now: datetime) -> tuple[int, int]:
+    def _send_due(self, now: datetime, down: list[str]) -> tuple[int, int]:
+        """Send what is due. A source that is down keeps its deliveries until it is back."""
         sent = failed = 0
-        with self.sim.sessions() as db:
-            down = [
-                source
-                for source in ("subscriptions", "links")
-                if faults.active(db, source, FaultKind.DOWNTIME, now)
-            ]
         for _ in range(SEND_LIMIT):
             with self.sim.sessions.begin() as db:
                 query = select(Delivery).where(Delivery.status == "pending", Delivery.due_at <= now)
