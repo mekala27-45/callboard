@@ -153,6 +153,7 @@ class Account(Base):
     # Pull bookkeeping. The cursor moves in the same transaction as the rows it covers.
     posts_cursor: Mapped[str | None] = mapped_column(Text)
     posts_complete_through: Mapped[datetime | None]
+    posts_pulled_at: Mapped[datetime | None]
     posts_error: Mapped[str | None] = mapped_column(Text)
     metrics_cursor: Mapped[str | None] = mapped_column(Text)
     metrics_pulled_at: Mapped[datetime | None]
@@ -252,12 +253,13 @@ class Job(Base):
     __table_args__ = (
         one_of("status", t.JobStatus, "status"),
         Index("ix_jobs_status_run_after", "status", "run_after"),
-        # At most one waiting or running job per key. A finished job frees its key.
+        # At most one waiting job per key. The key frees when the job starts, so a request
+        # that arrives during a run queues one more run and nothing is lost.
         Index(
             "uq_jobs_dedupe_key",
             "dedupe_key",
             unique=True,
-            postgresql_where=text("status IN ('queued', 'running')"),
+            postgresql_where=text("status = 'queued'"),
         ),
     )
 
