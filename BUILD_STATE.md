@@ -8,7 +8,14 @@ Phase 1 is built. Steps 1 to 6 and 8 to 10 are done. Step 7, the first deploy, i
 code and waits for the host and the database: the blueprint, the smoke test and the outside
 monitor exist, and the live address is not written into `.github/workflows/monitor.yml` yet.
 
-Phase 2 starts at step 11.
+The tag v0.1.0 belongs on commit 9e667dc, the merge of pull request 7. The build workspace
+could not push a tag, so it is one command for the owner:
+
+```
+git tag -a v0.1.0 9e667dc -m "v0.1.0: the first phase" && git push origin v0.1.0
+```
+
+Phase 2 is under way. Step 11 is done.
 
 ## Steps
 
@@ -23,11 +30,11 @@ Phase 1
  7  deploy to render and supabase; smoke test; outside monitor           waits for the host
  8  console: today, portfolio, creator, systems                          done
  9  alerts with owners and runbooks; chaos page; the full drill          done
-10  end to end tests, axe, readme with screenshots; tag v0.1.0           done, tag after the deploy
+10  end to end tests, axe, readme with screenshots; tag v0.1.0           done, the tag waits for the owner
 
 Phase 2
-11  accounts and coverage, health incidents, forms, search, filters      next
-12  reports, exports with provenance, sheet sync with file adapter
+11  accounts and coverage, health incidents, forms, search, filters      done
+12  reports, exports with provenance, sheet sync with file adapter       next
 13  model provider, budget, redaction, rule based floor
 14  triage agent, verifier, approvals, follow up check
 15  readout agent with the claim renderer
@@ -48,6 +55,13 @@ Phase 2
 4. Check that the monitor has run on its schedule and that the Systems page shows its result.
    The monitor needs the repository secret `MACHINE_TOKEN`, the same value the host holds.
 5. Tag v0.1.0.
+
+## Left out of step 11, and said so in the README
+
+- A cadence state for a post that cannot be made because its account is banned or locked.
+- Content runway: warnings on Today and the alert rule for under two days of prepared
+  content. Nothing in the simulated world holds prepared content yet.
+- Search does not look through incidents.
 
 ## Notes for the next session
 

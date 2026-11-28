@@ -16,7 +16,7 @@ Sign in takes one press. Each demo role sees a different console.
 | --- | --- | --- |
 | Ops manager | Dana Whitlock | Every creator and every system. Runs jobs, reconnects integrations. |
 | Account manager | Marcus Bell | Their own creators, with revenue. |
-| Operator | Josie Park | The accounts they post for. No revenue. |
+| Operator | Josie Park | The accounts they post for. No revenue. Reports trouble with an account. |
 | Finance | Grace Keller | Revenue and reconciliation. No integrations. |
 | Admin | Avery Lindholm | Everything, and the fault switches. |
 
@@ -41,14 +41,16 @@ The test of the rule is `tests/property/test_invariant.py`. It runs random sched
 
 200 schedules run on every pull request and 2000 every night. The seed prints on failure.
 
-## A two minute tour
+## A short tour
 
 1. Sign in as Dana Whitlock. **Today** lists the posts that are due, by account and format, with the reason for each state. The table at the top shows the load of each operator, and beside it the accounts with no backup.
 2. Open **Portfolio**. Press any number. The panel says where it comes from and whether it is verified. Change the period, then look at the address: every filter lives there, so a view can be sent to someone.
 3. Open a creator. The charts draw one point per day. A day that is not verified is drawn hollow, a day with no figure leaves a gap, and every chart has its table.
-4. Sign out, then sign in as Avery Lindholm. Open **Chaos** and press **Run the full drill**. Five vendors break in five different ways.
-5. Open **Systems**. Within half a minute YouTube says needs reconnect, Instagram says degraded, and the webhook table counts the duplicates. Revenue has not changed.
-6. Open **Alerts**. Two alerts wait for a person, each with an owner, a backup and a runbook. Follow the runbook for YouTube: wait for the fault to clear, press **Reconnect**, and watch the alert resolve itself.
+4. Open **Accounts**. Mark an operator out and the page says which accounts have nobody to post for them. Select those accounts and reassign them, with a handoff note.
+5. Open **Health**. Report an incident on an account. Its account manager becomes the owner, the account is marked, and every step is on a timeline that cannot be rewritten.
+6. Sign out, then sign in as Avery Lindholm. Open **Chaos** and press **Run the full drill**. Five vendors break in five different ways.
+7. Open **Systems**. Within half a minute YouTube says needs reconnect, Instagram says degraded, and the webhook table counts the duplicates. Revenue has not changed.
+8. Open **Alerts**. Two alerts wait for a person, each with an owner, a backup and a runbook. Follow the runbook for YouTube: wait for the fault to clear, press **Reconnect**, and watch the alert resolve itself.
 
 ![Systems during the drill](docs/screenshots/systems-broken.png)
 
@@ -149,9 +151,10 @@ The free database plan has no automatic backup. A nightly dump is part of the se
 
 ## What is not built
 
-At version 0.1.0 the first of two phases is done. `BUILD_STATE.md` has the list of steps. Not built yet:
+Version 0.1.0 is the first of two phases. The second is being built, and `BUILD_STATE.md` says which step it has reached. Not built yet:
 
-- The pages for account ownership, absences and account health incidents.
+- A state on the board for a post that cannot be made because its account is banned or locked. Such a post shows as due or missed today.
+- Warnings for an account that is running out of prepared content.
 - Reports and exports, and the sync to a spreadsheet.
 - The AI layer: triage notes and the weekly readout. Nothing in this version calls a model.
 - The migration from the legacy script.
