@@ -27,8 +27,8 @@ permissions:
   issues: write
 
 env:
-  # The public address of the live service. It is not a secret. Empty until the first deploy.
-  LIVE_URL: ""
+  # The public address of the live service. It is not a secret.
+  LIVE_URL: "https://callboard-8m5k.onrender.com"
 
 concurrency:
   group: monitor

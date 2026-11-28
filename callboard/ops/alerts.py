@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from callboard.context import Context
 from callboard.db import models as m
-from callboard.db.state import history_start
+from callboard.db.state import get_state, history_start
 from callboard.domain.days import closed_days, day_close
 from callboard.domain.terms import proper
 from callboard.log import correlation_id, event
@@ -262,6 +262,22 @@ def _monitor_failed(db: Session, threshold: dict[str, Any], now: datetime) -> Fi
     return {}
 
 
+def _sheet_drift(db: Session, _threshold: dict[str, Any], _now: datetime) -> Firing:
+    state = get_state(db, "sheet") or {}
+    count = int(str(state.get("difference_count") or 0))
+    if count == 0:
+        return {}
+    named = state.get("differences")
+    first = named[0] if isinstance(named, list) and named else {}
+    return {
+        "sheet": (
+            f"The agency sheet differs from what was written in {count} "
+            f"{'place' if count == 1 else 'places'}",
+            {"count": count, "first": first, "checked_at": state.get("checked_at")},
+        )
+    }
+
+
 CHECKS: dict[str, Check] = {
     "integration_reconnect": _integration_reconnect,
     "job_failed": _job_failed,
@@ -273,6 +289,7 @@ CHECKS: dict[str, Check] = {
     "dead_letters": _dead_letters,
     "token_expiring": _token_expiring,
     "monitor_failed": _monitor_failed,
+    "sheet_drift": _sheet_drift,
 }
 
 

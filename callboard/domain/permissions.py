@@ -26,6 +26,8 @@ class Action(StrEnum):
     VIEW_HEALTH = "view_health"
     REPORT_HEALTH = "report_health"
     MANAGE_HEALTH = "manage_health"
+    VIEW_REPORTS = "view_reports"
+    EXPORT = "export"
 
 
 class Scope(StrEnum):
@@ -52,6 +54,8 @@ MATRIX: dict[Role, frozenset[Action]] = {
             Action.VIEW_HEALTH,
             Action.REPORT_HEALTH,
             Action.MANAGE_HEALTH,
+            Action.VIEW_REPORTS,
+            Action.EXPORT,
         }
     ),
     # Operators post. They see what is due on their accounts and never see revenue. They are
@@ -74,6 +78,8 @@ MATRIX: dict[Role, frozenset[Action]] = {
             Action.VIEW_REVENUE,
             Action.ACK_ALERT,
             Action.RETRY_REPAIR,
+            Action.VIEW_REPORTS,
+            Action.EXPORT,
         }
     ),
 }

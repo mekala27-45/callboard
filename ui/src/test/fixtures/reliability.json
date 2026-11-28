@@ -1,0 +1,67 @@
+{
+  "since": "2026-11-21T22:51:26.441048Z",
+  "until": "2026-11-28T22:51:26.441048Z",
+  "alerts": [
+    {
+      "rule": "integration_reconnect",
+      "name": "An integration needs to be reconnected",
+      "opened": 5,
+      "still_open": 0,
+      "median_seconds_to_acknowledge": null,
+      "median_seconds_to_resolve": 61
+    },
+    {
+      "rule": "dead_letters",
+      "name": "Dead letters are waiting",
+      "opened": 1,
+      "still_open": 0,
+      "median_seconds_to_acknowledge": null,
+      "median_seconds_to_resolve": 180
+    },
+    {
+      "rule": "job_failed",
+      "name": "A job failed three times",
+      "opened": 1,
+      "still_open": 0,
+      "median_seconds_to_acknowledge": null,
+      "median_seconds_to_resolve": 180
+    }
+  ],
+  "runs": [
+    {
+      "job_type": "pull_link_summary",
+      "runs": 12,
+      "failed": 0,
+      "deferred": 7
+    },
+    {
+      "job_type": "pull_metrics",
+      "runs": 22,
+      "failed": 0,
+      "deferred": 11
+    },
+    {
+      "job_type": "pull_posts",
+      "runs": 133,
+      "failed": 11,
+      "deferred": 55
+    },
+    {
+      "job_type": "pull_statement",
+      "runs": 7,
+      "failed": 0,
+      "deferred": 2
+    },
+    {
+      "job_type": "request_click_replay",
+      "runs": 93,
+      "failed": 0,
+      "deferred": 3
+    }
+  ],
+  "dead_letters": {
+    "links": 3
+  },
+  "monitor_checks": 0,
+  "monitor_failures": 0
+}

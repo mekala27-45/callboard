@@ -8,7 +8,7 @@ The agency is made up. Kestrel Lane Creators has 22 creators, 200 accounts on fi
 
 ## Live
 
-The live address goes here with the first deploy. `BUILD_STATE.md` says where that stands.
+<https://callboard-8m5k.onrender.com>
 
 Sign in takes one press. Each demo role sees a different console.
 
@@ -48,9 +48,10 @@ The test of the rule is `tests/property/test_invariant.py`. It runs random sched
 3. Open a creator. The charts draw one point per day. A day that is not verified is drawn hollow, a day with no figure leaves a gap, and every chart has its table.
 4. Open **Accounts**. Mark an operator out and the page says which accounts have nobody to post for them. Select those accounts and reassign them, with a handoff note.
 5. Open **Health**. Report an incident on an account. Its account manager becomes the owner, the account is marked, and every step is on a timeline that cannot be rewritten.
-6. Sign out, then sign in as Avery Lindholm. Open **Chaos** and press **Run the full drill**. Five vendors break in five different ways.
-7. Open **Systems**. Within half a minute YouTube says needs reconnect, Instagram says degraded, and the webhook table counts the duplicates. Revenue has not changed.
-8. Open **Alerts**. Two alerts wait for a person, each with an owner, a backup and a runbook. Follow the runbook for YouTube: wait for the fault to clear, press **Reconnect**, and watch the alert resolve itself.
+6. Open **Reports**. Download the workbook. Every value has its status in the column beside it, and the second sheet says where each column comes from. Press **Write the sheet now**, then **Read it back now**: the agency sheet is compared, cell by cell, with what was written.
+7. Sign out, then sign in as Avery Lindholm. Open **Chaos** and press **Run the full drill**. Five vendors break in five different ways.
+8. Open **Systems**. Within half a minute YouTube says needs reconnect, Instagram says degraded, and the webhook table counts the duplicates. Revenue has not changed.
+9. Open **Alerts**. Two alerts wait for a person, each with an owner, a backup and a runbook. Follow the runbook for YouTube: wait for the fault to clear, press **Reconnect**, and watch the alert resolve itself.
 
 ![Systems during the drill](docs/screenshots/systems-broken.png)
 
@@ -127,7 +128,7 @@ python3 scripts/smoke.py --base-url http://127.0.0.1:8000
 | Contract | Each connector against each fault of the simulator. |
 | Property | The one rule, as described above. |
 | Security | No route answers without a session, scope answers 404, a foreign origin and a bad signature are refused, the logs hold identifiers and no personal data. |
-| End to end | Sign in per role, the board, a number opened, every page through axe at 1440 and 390 px in both themes, one vendor broken and brought back. |
+| End to end | Sign in per role, the board, a number opened, every page through axe at 1440 and 390 px in both themes, an export opened and checked, the sheet written and read back, one vendor broken and brought back. |
 | Smoke | Any address: health, the release, sign in, one roll up with the whole contract on every figure, freshness, sign out. One line per check. |
 
 CI runs all of it on every pull request. The image job builds the container, starts it on an empty database the way the host does, and runs the smoke test and the browser tests against it. CI also checks the licence of every dependency against an allow list, scans every commit for secrets, and warns about known vulnerabilities.
@@ -155,12 +156,12 @@ Version 0.1.0 is the first of two phases. The second is being built, and `BUILD_
 
 - A state on the board for a post that cannot be made because its account is banned or locked. Such a post shows as due or missed today.
 - Warnings for an account that is running out of prepared content.
-- Reports and exports, and the sync to a spreadsheet.
+- The Google backend of the sheet sync. The sync, the read back and the alert work against a workbook file, and the Reports page says that this is what the deployment keeps.
 - The AI layer: triage notes and the weekly readout. Nothing in this version calls a model.
 - The migration from the legacy script.
 - The statement job that downloads through a browser. The portal change fault is accepted by the simulator and has nothing to move until that portal exists.
 - The rollback drill, the backup and restore drill, and row level security in the database.
-- Runbooks for a lost database, a host that is down, a bad deploy, a leaked secret and a model outage. The ten alert rules that exist each have theirs.
+- Runbooks for a lost database, a host that is down, a bad deploy, a leaked secret and a model outage. The eleven alert rules that exist each have theirs.
 - The handoff page, the operator guide, the data dictionary and the architecture page.
 
 Left out on purpose:

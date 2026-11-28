@@ -114,4 +114,12 @@ RULES: tuple[RuleSpec, ...] = (
         backup=Role.OPS_MANAGER,
         threshold={"silent_minutes": 45},
     ),
+    RuleSpec(
+        key="sheet_drift",
+        name="The agency sheet differs from what was written",
+        description="The read back found cells that no longer hold what the sync wrote.",
+        severity=Severity.MEDIUM,
+        owner=Role.FINANCE,
+        backup=Role.OPS_MANAGER,
+    ),
 )

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from callboard.web.routes import accounts, board, health, incidents, systems, webhooks
+from callboard.web.routes import accounts, board, health, incidents, reports, systems, webhooks
 
 routers: list[APIRouter] = [
     health.router,
@@ -11,5 +11,6 @@ routers: list[APIRouter] = [
     board.router,
     accounts.router,
     incidents.router,
+    reports.router,
     systems.router,
 ]

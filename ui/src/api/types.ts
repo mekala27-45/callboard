@@ -38,3 +38,6 @@ export type IncidentBrief = Schemas["IncidentBrief"];
 export type IncidentDetail = Schemas["IncidentDetail"];
 export type IncidentsPage = Schemas["IncidentsPage"];
 export type TimelineEntry = Schemas["TimelineEntry"];
+export type Scorecards = Schemas["Scorecards"];
+export type Reliability = Schemas["Reliability"];
+export type SheetState = Schemas["SheetState"];
