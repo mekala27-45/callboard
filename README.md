@@ -51,7 +51,8 @@ The test of the rule is `tests/property/test_invariant.py`. It runs random sched
 6. Open **Reports**. Download the workbook. Every value has its status in the column beside it, and the second sheet says where each column comes from. Press **Write the sheet now**, then **Read it back now**: the agency sheet is compared, cell by cell, with what was written.
 7. Sign out, then sign in as Avery Lindholm. Open **Chaos** and press **Run the full drill**. Five vendors break in five different ways.
 8. Open **Systems**. Within half a minute YouTube says needs reconnect, Instagram says degraded, and the webhook table counts the duplicates. Revenue has not changed.
-9. Open **Alerts**. Two alerts wait for a person, each with an owner, a backup and a runbook. Follow the runbook for YouTube: wait for the fault to clear, press **Reconnect**, and watch the alert resolve itself.
+9. Open **Alerts**. Two alerts wait for a person, each with an owner, a backup and a runbook. Under the table each alert has a first note: what the stored values confirm, what is not known, and one proposed action. Nothing runs until someone approves it.
+10. Follow the runbook for YouTube: wait for the fault to clear, press **Reconnect**, and watch the alert resolve itself. Five minutes after an approved action, the note says whether the alert cleared.
 
 ![Systems during the drill](docs/screenshots/systems-broken.png)
 
@@ -67,6 +68,7 @@ One container runs three processes: the web service, a worker with a job queue i
 - Jobs are leased. Two workers never run one job, an expired lease is taken over, and a job that keeps failing ends as a dead job that a person can replay.
 - Every schedule, alert rule and integration has an owner and a backup, and every alert has a runbook. They are rows in the database, shown on the Systems page.
 - Every access decision is made by the service, from the session. A creator outside the scope of a role answers 404.
+- A model writes the first note on an alert, when a key is set and the budget of 50 cents a day is not used up. It sees identifiers, numbers and states, and no name, email or handle. Plain code checks every fact of the note against the database and takes out what does not hold. Without a key the same note is written from the rules, and the note says so.
 
 `docs/environments.md` has the settings, the deploy path and what to do when a secret changes. `docs/decisions/` has one short record for each choice that was not obvious. `docs/runbooks/` has one page per alert rule.
 
@@ -158,11 +160,11 @@ Version 0.1.0 is the first of two phases. The second is being built, and `BUILD_
 - A state on the board for a post that cannot be made because its account is banned or locked. Such a post shows as due or missed today.
 - Warnings for an account that is running out of prepared content.
 - The Google backend of the sheet sync. The sync, the read back and the alert work against a workbook file, and the Reports page says that this is what the deployment keeps.
-- The AI layer: triage notes and the weekly readout. Nothing in this version calls a model.
+- The weekly readout per creator. The model is used for one thing, the first note on an alert.
 - The migration from the legacy script.
 - The statement job that downloads through a browser. The portal change fault is accepted by the simulator and has nothing to move until that portal exists.
 - The rollback drill, the backup and restore drill, and row level security in the database.
-- Runbooks for a lost database, a host that is down, a bad deploy, a leaked secret and a model outage. The eleven alert rules that exist each have theirs.
+- Runbooks for a lost database, a host that is down, a bad deploy, a leaked secret and a model outage. The twelve alert rules that exist each have theirs.
 - The handoff page, the operator guide, the data dictionary and the architecture page.
 
 Left out on purpose:
