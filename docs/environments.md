@@ -22,6 +22,29 @@ The same image runs in three places: on a laptop, in CI and on the live host. On
 
 A missing required value stops the service at boot with a message that names it.
 
+## What each environment may hold
+
+| Environment | Data |
+| --- | --- |
+| Local | The seeded fictional agency and what the simulated vendors generate. |
+| CI | The same, made new for every run and thrown away with the runner. |
+| Live | The same. The live site is a demo. |
+
+No environment holds a real person, creator, account or sale. Every handle ends in `_demo`: a test checks the seed, and a constraint in the database refuses any other handle. The day this system is pointed at a real vendor, `DEMO_MODE` goes off, and with it the one click sign in and the fault switches.
+
+## Who may change what
+
+| What | Who | How |
+| --- | --- | --- |
+| Code on `main` | The owner of the repository | A pull request with green CI. A branch rule that enforces this is not set yet. |
+| The live service | Nobody by hand | A merge to `main` deploys it, after every check has passed. |
+| Settings and secrets of the live service | The owner | In the dashboard of the host. Never through CI, a script or a chat. |
+| The schema of the live database | The migrations | The boot step runs them under a lock. Nobody runs SQL by hand on the live database. |
+| Schedules, alert rules, owners and backups | The seed or a migration | They are rows. A change to them is reviewed like code. |
+| The repository secrets | The owner | In the settings of the repository. |
+| Faults on the simulated vendors | An admin, in demo mode only | On the Chaos page. Every fault clears itself after ten minutes at most. |
+| An AI coding tool | Opens pull requests | Under the rules in `AGENTS.md`. It holds no secret and does not touch the dashboard of the host. |
+
 ## Where secrets live
 
 - On the live host: in the environment settings of the service. The host makes `SECRET_KEY`, `WEBHOOK_SECRET` and `MACHINE_TOKEN` itself when the blueprint is first applied. `DATABASE_URL` and `ANTHROPIC_API_KEY` are typed in by hand.
@@ -33,7 +56,7 @@ A missing required value stops the service at boot with a message that names it.
 ## Local
 
 ```
-cp .env.example .env        # fill in the four random values and the address of an empty database
+cp .env.example .env        # fill in the three random values and the address of an empty database
 uv run --env-file .env python -m callboard.supervisor
 ```
 
@@ -43,7 +66,17 @@ To work on the interface with hot reload, run `pnpm dev` in `ui/` next to it. Vi
 
 ## CI
 
-Every pull request runs four jobs: the service gates and tests, the invariant under 200 random fault schedules, the interface gates and tests, and the image. The image job builds the container, starts it on an empty Postgres the way the host does, and runs `scripts/smoke.py` against it. Passing needs every simulated vendor to have been pulled through the real HTTP path inside the container, and no error in the first start log.
+Every pull request runs five jobs.
+
+| Job | What it does |
+| --- | --- |
+| service | ruff, mypy, the boundary check, the contract on file against the code, the licence of every Python package, the tests on a real Postgres, and a warning for known vulnerabilities |
+| invariant | the one rule under 200 random fault schedules |
+| interface | the generated types against the contract, eslint, tsc, vitest, the build, the licence of every package, and a warning for known vulnerabilities |
+| secrets | gitleaks over every commit |
+| image | builds the container, starts it on an empty Postgres the way the host does, runs `scripts/smoke.py` against it, then the browser tests |
+
+The smoke test passes only when every simulated vendor has been pulled through the real HTTP path inside the container. The first start must log no error. The browser tests come after that check, because the last of them breaks a vendor on purpose.
 
 ## Live
 
