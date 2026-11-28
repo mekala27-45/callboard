@@ -1,0 +1,65 @@
+import type { components } from "./schema";
+
+type ErrorBody = components["schemas"]["ErrorBody"] | undefined;
+
+/** What the service says when it refuses. The request id is what a person quotes to support. */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly fields: Record<string, string>;
+  readonly requestId: string | null;
+
+  constructor(status: number, body: ErrorBody, requestId: string | null) {
+    super(body?.message ?? "The service did not answer. Check the connection and try again.");
+    this.name = "ApiError";
+    this.status = status;
+    this.code = body?.code ?? "unreachable";
+    this.fields = body?.fields ?? {};
+    this.requestId = body?.request_id ?? requestId;
+  }
+}
+
+export type Params = Record<string, string | number | boolean | null | undefined>;
+
+function withParams(path: string, params?: Params): string {
+  if (!params) return path;
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== null && value !== undefined && value !== "") search.set(key, String(value));
+  }
+  const query = search.toString();
+  return query ? `${path}?${query}` : path;
+}
+
+async function send<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method,
+      credentials: "same-origin",
+      headers: body === undefined ? { Accept: "application/json" } : {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, undefined, null);
+  }
+  const requestId = response.headers.get("X-Request-Id");
+  if (response.status === 204) return undefined as T;
+  let parsed: unknown;
+  try {
+    parsed = await response.json();
+  } catch {
+    parsed = undefined;
+  }
+  if (!response.ok) throw new ApiError(response.status, parsed as ErrorBody, requestId);
+  return parsed as T;
+}
+
+export const api = {
+  get: <T>(path: string, params?: Params) => send<T>("GET", withParams(path, params)),
+  post: <T>(path: string, body: unknown = {}) => send<T>("POST", path, body),
+  delete: <T>(path: string) => send<T>("DELETE", path),
+};

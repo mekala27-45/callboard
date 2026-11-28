@@ -1,0 +1,33 @@
+{
+  "agency": "Kestrel Lane Creators",
+  "notice": "Demo data. Fictional agency.",
+  "timezone": "America/New_York",
+  "today": "2026-11-28",
+  "history_start": "2026-08-30",
+  "platforms": [
+    "instagram",
+    "tiktok",
+    "x",
+    "snapchat",
+    "youtube"
+  ],
+  "managers": [
+    {
+      "id": 4,
+      "name": "Elena Soto",
+      "role": "account_manager"
+    },
+    {
+      "id": 3,
+      "name": "Marcus Bell",
+      "role": "account_manager"
+    },
+    {
+      "id": 5,
+      "name": "Tariq Hassan",
+      "role": "account_manager"
+    }
+  ],
+  "version": "0.1.0",
+  "commit": "25c6ad6"
+}
