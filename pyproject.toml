@@ -1,0 +1,87 @@
+[project]
+name = "callboard"
+version = "0.1.0"
+description = "Daily operations board for a fictional creator agency. A number is either verified against its source, or it says that it is not."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+authors = [{ name = "Ajay Mekala", email = "mekalaajayk@gmail.com" }]
+dependencies = [
+    "alembic>=1.14",
+    "argon2-cffi>=23.1",
+    "cryptography>=44",
+    "fastapi>=0.115",
+    "httpx2>=2.16",
+    "psycopg[binary]>=3.2",
+    "pydantic>=2.10",
+    "sqlalchemy>=2.0.36",
+    "tzdata>=2024.2",
+    "uvicorn>=0.34",
+]
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.120",
+    "mypy>=1.13",
+    "pip-audit>=2.7",
+    "pip-licenses>=5.0",
+    "playwright>=1.49",
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["callboard"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["legacy", "ui", "callboard/db/migrations/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "C4", "PIE", "RUF", "T20", "DTZ"]
+ignore = [
+    "B008",   # FastAPI declares dependencies as argument defaults
+    "RUF012", # SQLAlchemy models use class attributes by design
+]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/*" = ["T20"]
+"tests/*" = ["T20"]
+"jobs/*" = ["T20"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["callboard", "scripts", "tests"]
+exclude = ["^legacy/", "^callboard/db/migrations/versions/"]
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_decorators = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers -p no:cacheprovider"
+markers = [
+    "integration: needs a real Postgres",
+    "contract: a connector against the simulator under a fault",
+    "property: the invariant under random faults",
+    "security: access, origin, signature and leak checks",
+    "e2e: Playwright against a running image",
+]
+
+[tool.coverage.run]
+branch = false
+source = ["callboard/domain", "callboard/ingest", "callboard/queue", "callboard/trust"]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+skip_covered = true
