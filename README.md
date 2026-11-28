@@ -91,6 +91,7 @@ Tests alone did not find everything. Each of these came from running the real pr
 | The browser tests in CI, on a slower machine | Press a tab, pick a filter at once, and the tab was gone from the address. |
 | The same run, with the history still loading | One of the four accessibility fixes was incomplete. It had only been checked on a page where every number was verified. |
 | The container log of that run | A browser that left in the middle of a request was logged as a server error, twice. |
+| The first deploy | The database password held an @. The address split at that sign, and the driver printed the tail of the password in the host log. The service now refuses such an address and keeps driver text out of the boot log. The note is in `docs/incidents/`. |
 
 By hand at this version: the accounts on the host and on the database, the secrets, and the deploy. The second phase ends with five issues labeled `owner`. Those are changes I make without the assistant.
 

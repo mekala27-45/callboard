@@ -6,7 +6,7 @@ The same image runs in three places: on a laptop, in CI and on the live host. On
 
 | Name | Needed | What it is |
 | --- | --- | --- |
-| `DATABASE_URL` | yes | A Postgres connection string. On the live host it is the session pooler string of the hosted database, the one on port 5432. |
+| `DATABASE_URL` | yes | A Postgres connection string. On the live host it is the session pooler string of the hosted database, the one on port 5432. Give the database a password of letters and digits. A sign such as an @ splits the address, and the service refuses an address it cannot read. |
 | `SECRET_KEY` | yes | Seals integration tokens and credentials before they are stored. |
 | `WEBHOOK_SECRET` | yes | Signs webhooks on the vendor side and checks them on ours. |
 | `MACHINE_TOKEN` | yes | The bearer token of the outside monitor. The simulated vendors also derive their client secrets from it. |
