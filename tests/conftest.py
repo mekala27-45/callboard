@@ -5,6 +5,7 @@ import secrets
 from collections.abc import Iterator
 from datetime import UTC, datetime
 
+import httpx2
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
@@ -18,7 +19,10 @@ from callboard.db.seed import seed
 from callboard.db.session import make_engine
 from callboard.domain.days import local_day
 from callboard.settings import Settings, normalize_database_url
-from tests.support import reset_database, small_world
+from callboard.upstream.app import create_upstream_app
+from callboard.upstream.emitter import Emitter
+from callboard.upstream.simulator import Simulator, init_schema
+from tests.support import ConsoleStub, reset_database, small_world
 
 TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL", "postgresql://callboard:callboard@127.0.0.1:5432/callboard_test"
@@ -49,6 +53,7 @@ def migrated(settings: Settings) -> Iterator[Engine]:
         connection.execute(text("DROP SCHEMA IF EXISTS app CASCADE"))
         connection.execute(text("DROP SCHEMA IF EXISTS upstream CASCADE"))
     upgrade(engine)
+    init_schema(engine)
     yield engine
     engine.dispose()
 
@@ -59,8 +64,14 @@ def clock() -> FakeClock:
 
 
 @pytest.fixture
-def ctx(settings: Settings, clock: FakeClock, migrated: Engine) -> Iterator[Context]:
+def clean(migrated: Engine) -> Engine:
+    """Both schemas, emptied. Every test that touches the database starts here."""
     reset_database(migrated)
+    return migrated
+
+
+@pytest.fixture
+def ctx(settings: Settings, clock: FakeClock, clean: Engine) -> Iterator[Context]:
     context = build_context(settings, clock=clock, fast_commits=True)
     yield context
     context.upstream.close()
@@ -85,4 +96,36 @@ def agency(ctx: Context) -> Context:
 @pytest.fixture
 def client(ctx: Context) -> Iterator[TestClient]:
     with TestClient(assemble(ctx)) as test_client:
+        yield test_client
+
+
+@pytest.fixture
+def console_stub() -> ConsoleStub:
+    return ConsoleStub()
+
+
+@pytest.fixture
+def sim(
+    settings: Settings, clock: FakeClock, clean: Engine, console_stub: ConsoleStub
+) -> Iterator[Simulator]:
+    """The simulator alone, with three creators, three days of history and a stand in console."""
+    console = httpx2.Client(
+        transport=httpx2.MockTransport(console_stub.handler), base_url="http://console"
+    )
+    simulator = Simulator(
+        settings=settings,
+        clock=clock,
+        engine=clean,
+        console=console,
+        creators=small_world(local_day(clock.now())),
+        history_days=3,
+    )
+    Emitter(simulator).prepare()
+    yield simulator
+    console.close()
+
+
+@pytest.fixture
+def vendor(sim: Simulator) -> Iterator[TestClient]:
+    with TestClient(create_upstream_app(sim, lambda _request: "test")) as test_client:
         yield test_client

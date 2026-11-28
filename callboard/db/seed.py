@@ -22,7 +22,13 @@ from callboard.ingest.vault import seal
 from callboard.ops.rules import RULES
 from callboard.queue.catalog import SCHEDULES
 from callboard.settings import AGENCY_TZ, Settings
-from callboard.world import WorldCreator, build_world, client_secret_for, history_start
+from callboard.world import (
+    HISTORY_DAYS,
+    WorldCreator,
+    build_world,
+    client_secret_for,
+    history_start,
+)
 
 EMAIL_DOMAIN = "kestrellane.example"
 
@@ -50,15 +56,17 @@ def seed(
     settings: Settings,
     now: datetime,
     creators: Sequence[WorldCreator] | None = None,
+    history_days: int = HISTORY_DAYS,
 ) -> bool:
     """Returns False when the database already holds the agency.
 
-    Tests pass a smaller roster. The live system uses the whole world.
+    Tests pass a smaller roster and a shorter history. The live system uses the whole world.
     """
     if db.scalar(select(func.count()).select_from(m.Person)):
         return False
 
     anchor = local_day(now)
+    first_day = history_start(anchor, history_days)
     people = _people(db, now)
     by_role: dict[str, list[m.Person]] = {}
     for person in people:
@@ -96,7 +104,7 @@ def seed(
                 is_primary=account_spec.primary,
                 access_state=AccessState.OK,
                 health_state=HealthState.OK,
-                opened_on=max(spec.start_date, history_start(anchor)),
+                opened_on=max(spec.start_date, first_day),
             )
             db.add(account)
             db.flush()
@@ -171,7 +179,7 @@ def seed(
     db.add(
         m.SystemState(
             key="history",
-            value={"anchor": anchor.isoformat(), "start": history_start(anchor).isoformat()},
+            value={"anchor": anchor.isoformat(), "start": first_day.isoformat()},
             updated_at=now,
         )
     )
