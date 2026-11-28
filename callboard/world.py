@@ -112,8 +112,8 @@ def build_world(anchor: date) -> tuple[WorldCreator, ...]:
     return tuple(creators)
 
 
-def history_start(anchor: date) -> date:
-    return anchor - timedelta(days=HISTORY_DAYS)
+def history_start(anchor: date, days: int = HISTORY_DAYS) -> date:
+    return anchor - timedelta(days=days)
 
 
 def client_secret_for(machine_token: str, kind: str) -> str:
