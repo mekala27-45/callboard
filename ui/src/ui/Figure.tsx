@@ -20,6 +20,32 @@ const BASIS: Record<Figure["basis"], string> = {
   count: "A count",
 };
 
+/** The contract of a figure. The service refuses to build one without all of these. */
+const CONTRACT = [
+  "value",
+  "unit",
+  "status",
+  "reason",
+  "source",
+  "period_start",
+  "period_end",
+  "timezone",
+  "basis",
+  "pulled_at",
+  "run_id",
+  "cells",
+  "excluded",
+  "exclusions",
+  "estimate",
+  "restated",
+] as const satisfies readonly (keyof Figure)[];
+
+/** Which parts of the contract an answer lacks. Empty for anything the service sends. */
+export function missingFields(figure: unknown): string[] {
+  if (typeof figure !== "object" || figure === null) return [...CONTRACT];
+  return CONTRACT.filter((field) => !(field in figure));
+}
+
 /** The period of a figure runs to the start of the day after its last day. */
 function periodDays(figure: Figure): [string, string] {
   const first = agencyDay(figure.period_start);
@@ -106,6 +132,8 @@ interface FigureCellProps {
   name: string;
   /** Totals say under the number how much they leave out. */
   showExcluded?: boolean;
+  /** Also show what the number would be with the cells it leaves out, labeled as an estimate. */
+  showEstimate?: boolean;
 }
 
 /**
@@ -113,7 +141,27 @@ interface FigureCellProps {
  * verified, and opening it shows where it came from. A number that is not verified also
  * sits on its tint, so a full table can be scanned for exceptions.
  */
-export function FigureCell({ figure, name, showExcluded = false }: FigureCellProps) {
+export function FigureCell(props: FigureCellProps) {
+  // A number that arrives without its status or its source is not shown at all. The types
+  // already forbid it. This is for an answer that does not match its own contract.
+  const missing = missingFields(props.figure);
+  if (missing.length > 0) {
+    return (
+      <span className="figure figure--refused" role="note">
+        Not shown: this number came without its {missing.slice(0, 3).join(", ")}
+        {missing.length > 3 ? " and more" : ""}.
+      </span>
+    );
+  }
+  return <CompleteFigure {...props} />;
+}
+
+function CompleteFigure({
+  figure,
+  name,
+  showExcluded = false,
+  showEstimate = false,
+}: FigureCellProps) {
   const [open, setOpen] = useState(false);
   // Hover and keyboard focus show the panel for as long as they last. A click pins it.
   const pinned = useRef(false);
@@ -176,6 +224,11 @@ export function FigureCell({ figure, name, showExcluded = false }: FigureCellPro
           {showExcluded && figure.excluded > 0 && (
             <span className="figure__excluded">
               leaves out {formatCount(figure.excluded)} of {formatCount(figure.cells)} cells
+            </span>
+          )}
+          {showEstimate && figure.excluded > 0 && figure.estimate !== null && (
+            <span className="figure__excluded">
+              estimate <span className="mono">{formatValue(figure.estimate, figure.unit)}</span>
             </span>
           )}
         </button>

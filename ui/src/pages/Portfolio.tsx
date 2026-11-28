@@ -63,6 +63,7 @@ export function PortfolioPage() {
   const [platform, setPlatform] = useParam("platform");
   const [sort] = useParam("sort", "name");
   const [dir] = useParam("dir", "asc");
+  const [estimates, setEstimates] = useParam("estimates");
   const setParams = useSetParams();
 
   const portfolio = useQuery({
@@ -171,6 +172,14 @@ export function PortfolioPage() {
             ))}
           </select>
         </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={estimates === "1"}
+            onChange={(event) => setEstimates(event.target.checked ? "1" : "")}
+          />
+          <span>Show estimates for what is left out</span>
+        </label>
       </div>
 
       <div className={`callout${complete ? "" : " callout--unverified"}`}>
@@ -247,7 +256,11 @@ export function PortfolioPage() {
                 <td className="wide" colSpan={2} />
                 {shown.map((metric) => (
                   <td key={metric.key} className="num">
-                    <TotalCell figure={data.totals[metric.key]} name={`${metric.name}, total`} />
+                    <TotalCell
+                      figure={data.totals[metric.key]}
+                      name={`${metric.name}, total`}
+                      showEstimate={estimates === "1"}
+                    />
                   </td>
                 ))}
               </tr>
@@ -271,6 +284,7 @@ export function PortfolioPage() {
                             <FigureCell
                               figure={figure}
                               name={`${metric.name}, ${creator.display_name}`}
+                              showEstimate={estimates === "1"}
                             />
                           ) : (
                             <span className="muted">no data</span>
@@ -291,7 +305,13 @@ export function PortfolioPage() {
   );
 }
 
-function TotalCell({ figure, name }: { figure: Figure | undefined; name: string }) {
+interface TotalCellProps {
+  figure: Figure | undefined;
+  name: string;
+  showEstimate: boolean;
+}
+
+function TotalCell({ figure, name, showEstimate }: TotalCellProps) {
   if (!figure) return <span className="muted">no data</span>;
-  return <FigureCell figure={figure} name={name} showExcluded />;
+  return <FigureCell figure={figure} name={name} showExcluded showEstimate={showEstimate} />;
 }

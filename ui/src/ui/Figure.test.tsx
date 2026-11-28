@@ -71,6 +71,28 @@ describe("a figure on the board", () => {
     expect(screen.getByRole("button")).toHaveTextContent("no data");
   });
 
+  it("does not compile and does not render without its whole contract", () => {
+    const partial: Record<string, unknown> = { ...figure() };
+    delete partial.source;
+    delete partial.status;
+    // @ts-expect-error a figure without its source and status is not a Figure
+    renderWith(<FigureCell figure={partial} name="Net revenue" />);
+    const refusal = screen.getByRole("note");
+    expect(refusal).toHaveTextContent("Not shown: this number came without its status, source.");
+    expect(screen.queryByText("$34,734.51")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("shows an estimate only when asked, and labels it as one", () => {
+    const partial = figure({ value: 2000000, status: "unverified", cells: 63, excluded: 21, estimate: 3473451 });
+    const { unmount } = renderWith(<FigureCell figure={partial} name="Net revenue" showExcluded />);
+    expect(screen.queryByText(/estimate/)).not.toBeInTheDocument();
+    unmount();
+    renderWith(<FigureCell figure={partial} name="Net revenue" showExcluded showEstimate />);
+    expect(screen.getByText(/estimate/)).toHaveTextContent("estimate $34,734.51");
+    expect(screen.getByRole("button")).toHaveTextContent("$20,000.00");
+  });
+
   it("marks a restated number as restated", async () => {
     renderWith(<FigureCell figure={figure({ restated: true })} name="Gross revenue" />);
     await userEvent.click(screen.getByRole("button"));
