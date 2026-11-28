@@ -81,6 +81,7 @@ def create_console_app(ctx: Context) -> FastAPI:
                 method=request.method,
                 path=request.url.path,
                 status=response.status_code,
+                actor_id=getattr(request.state, "actor_id", None),
                 duration_ms=round((time.perf_counter() - started) * 1000, 1),
             )
         return response
