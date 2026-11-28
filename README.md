@@ -85,6 +85,9 @@ Tests alone did not find everything. Each of these came from running the real pr
 | The same drill | A dead letter in a shape nobody can read could never be closed. |
 | axe in a real browser | Four accessibility faults that the unit tests had not seen. |
 | Reading a screenshot for this page | A total across five platforms named one platform as its source. |
+| The browser tests in CI, on a slower machine | Press a tab, pick a filter at once, and the tab was gone from the address. |
+| The same run, with the history still loading | One of the four accessibility fixes was incomplete. It had only been checked on a page where every number was verified. |
+| The container log of that run | A browser that left in the middle of a request was logged as a server error, twice. |
 
 By hand at this version: the accounts on the host and on the database, the secrets, and the deploy. The second phase ends with five issues labeled `owner`. Those are changes I make without the assistant.
 
