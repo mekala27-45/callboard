@@ -65,6 +65,26 @@ describe("a figure on the board", () => {
     ).toHaveClass("figure--stale");
   });
 
+  it("has everything drawn on it in its name, in the order it is drawn", async () => {
+    const partial = figure({
+      value: 2000000,
+      status: "unverified",
+      reason: "The statement for 27 November is late.",
+      cells: 1063,
+      excluded: 1021,
+      estimate: 3473451,
+    });
+    renderWith(<FigureCell figure={partial} name="Net revenue" showExcluded showEstimate />);
+    const number = screen.getByRole("button", {
+      name: "Net revenue: $20,000.00, leaves out 1,021 of 1,063 cells, estimate $34,734.51, unverified. The statement for 27 November is late.",
+    });
+    expect(number).toHaveTextContent("$20,000.00leaves out 1,021 of 1,063 cellsestimate $34,734.51");
+    await userEvent.click(number);
+    expect(
+      await screen.findByRole("dialog", { name: "Net revenue: where it comes from" }),
+    ).toBeInTheDocument();
+  });
+
   it("says no data where nothing is known, and never a zero", () => {
     const nothing = figure({ value: null, status: "unverified", reason: "Nothing pulled yet." });
     renderWith(<FigureCell figure={nothing} name="Views" />);

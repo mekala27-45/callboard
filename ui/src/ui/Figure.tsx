@@ -168,6 +168,19 @@ function CompleteFigure({
   const justClosed = useRef(false);
   const timer = useRef<number | undefined>(undefined);
   const kind = STATUS_LAMP[figure.status];
+  const leftOut =
+    showExcluded && figure.excluded > 0
+      ? `leaves out ${formatCount(figure.excluded)} of ${formatCount(figure.cells)} cells`
+      : null;
+  const estimate =
+    showEstimate && figure.excluded > 0 && figure.estimate !== null
+      ? formatValue(figure.estimate, figure.unit)
+      : null;
+  // Everything drawn on the button is also in its name, in the same order, so that a person
+  // who speaks to the screen can say what they read.
+  const drawn = [figureText(figure), leftOut, estimate === null ? null : `estimate ${estimate}`]
+    .filter((part) => part !== null)
+    .join(", ");
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -194,7 +207,7 @@ function CompleteFigure({
         <button
           type="button"
           className={`figure figure--${figure.status}`}
-          aria-label={`${name}: ${figureText(figure)}, ${kind.word.toLowerCase()}. ${figure.reason}`}
+          aria-label={`${name}: ${drawn}, ${kind.word.toLowerCase()}. ${figure.reason}`}
           onPointerEnter={(event) => {
             if (event.pointerType === "mouse") later(true, 250);
           }}
@@ -221,14 +234,10 @@ function CompleteFigure({
             <span className="figure__value mono">{figureText(figure)}</span>
             <LampGlyph tone={kind.tone} shape={kind.shape} />
           </span>
-          {showExcluded && figure.excluded > 0 && (
+          {leftOut !== null && <span className="figure__excluded">{leftOut}</span>}
+          {estimate !== null && (
             <span className="figure__excluded">
-              leaves out {formatCount(figure.excluded)} of {formatCount(figure.cells)} cells
-            </span>
-          )}
-          {showEstimate && figure.excluded > 0 && figure.estimate !== null && (
-            <span className="figure__excluded">
-              estimate <span className="mono">{formatValue(figure.estimate, figure.unit)}</span>
+              estimate <span className="mono">{estimate}</span>
             </span>
           )}
         </button>
@@ -236,6 +245,7 @@ function CompleteFigure({
       <Popover.Portal>
         <Popover.Content
           className="popover"
+          aria-label={`${name}: where it comes from`}
           side="bottom"
           align="end"
           sideOffset={6}
