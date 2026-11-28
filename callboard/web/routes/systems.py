@@ -14,6 +14,7 @@ from sqlalchemy import func, select, text
 from callboard import __version__
 from callboard.db import models as m
 from callboard.domain.permissions import Action
+from callboard.domain.terms import proper
 from callboard.ingest.vendor import NeedsReconnect, Vendor, VendorThrottled, VendorUnavailable
 from callboard.ops import audit
 from callboard.queue import jobs
@@ -436,7 +437,7 @@ def reconnect(
     for schedule in db.scalars(select(m.Schedule).where(m.Schedule.integration == kind)):
         enqueue_schedule(db, schedule, now)  # catch up now, without waiting for the next slot
     db.commit()
-    return Done(ok=True, message=f"{kind.capitalize()} is connected. Its pulls are queued.")
+    return Done(ok=True, message=f"{proper(kind)} is connected. Its pulls are queued.")
 
 
 @router.post("/systems/schedules/{name}/run", response_model=Done)

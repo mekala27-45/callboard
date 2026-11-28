@@ -150,3 +150,11 @@ def sql_list(values: type[StrEnum] | tuple[str, ...]) -> str:
     """'a', 'b', 'c' for use inside a CHECK constraint."""
     items = [v.value if isinstance(v, StrEnum) else v for v in values]
     return ", ".join(f"'{item}'" for item in items)
+
+
+_PROPER = {"youtube": "YouTube", "tiktok": "TikTok", "x": "X"}
+
+
+def proper(term: str) -> str:
+    """A vendor or platform name the way people write it: youtube becomes YouTube."""
+    return _PROPER.get(term, term.replace("_", " ").capitalize())

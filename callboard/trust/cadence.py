@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from callboard.domain.cadence import CadenceState, cadence_state
 from callboard.domain.days import day_close
+from callboard.domain.terms import proper
 
 # The plan in force on a day is the latest one that started on or before it.
 _ROWS = """
@@ -69,7 +70,7 @@ def _reason(state: CadenceState, row: Any, day: date) -> str:
     if state is CadenceState.MISSED:
         return f"{row.published} of {row.planned} went out on {day:%-d %B}."
     if row.integration_state != "ok":
-        return f"{row.platform.capitalize()} is not answering, so we cannot tell."
+        return f"{proper(row.platform)} is not answering, so we cannot tell."
     if row.posts_complete_through is None:
         return "Posts for this account have not been pulled yet."
     return "The posting data is too old to tell."

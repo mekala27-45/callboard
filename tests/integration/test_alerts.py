@@ -50,7 +50,7 @@ def test_a_broken_integration_opens_an_alert_that_clears_itself_after_the_fix(st
     stack.fault("youtube", "token_expiry", strength=2, minutes=5)
     stack.advance(3 * MINUTE, step=MINUTE)  # the pull is refused, then the alerts are checked
     (alert,) = [a for a in live(stack) if a["rule"] == "integration_reconnect"]
-    assert alert["title"] == "Youtube needs to be reconnected" and alert["state"] == "open"
+    assert alert["title"] == "YouTube needs to be reconnected" and alert["state"] == "open"
     assert (alert["owner"], alert["backup"]) == ("Dana Whitlock", "Avery Lindholm")
     assert alert["runbook"] == "integration-reconnect" and alert["severity"] == "high"
     today = stack.console.get("/api/today").json()
