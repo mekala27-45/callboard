@@ -20,6 +20,7 @@ from callboard.context import Context
 from callboard.db import models as m
 from callboard.db.state import history_start
 from callboard.domain.days import closed_days, day_close
+from callboard.domain.terms import proper
 from callboard.log import correlation_id, event
 from callboard.queue.worker import Run, handler
 from callboard.trust.cells import GRACE
@@ -36,7 +37,7 @@ def _integration_reconnect(db: Session, _threshold: dict[str, Any], _now: dateti
     rows = db.scalars(select(m.Integration).where(m.Integration.state == "needs_reconnect"))
     return {
         row.kind: (
-            f"{row.kind.capitalize()} needs to be reconnected",
+            f"{proper(row.kind)} needs to be reconnected",
             {"integration": row.kind, "last_error": row.last_error},
         )
         for row in rows
@@ -111,7 +112,7 @@ def _data_stale(db: Session, threshold: dict[str, Any], now: datetime) -> Firing
     )
     firing: Firing = {
         f"posts:{row.platform}": (
-            f"Posting data for {row.platform.capitalize()} is stale",
+            f"Posting data for {proper(row.platform)} is stale",
             {
                 "platform": row.platform,
                 "accounts": row.accounts,
@@ -133,7 +134,7 @@ def _data_stale(db: Session, threshold: dict[str, Any], now: datetime) -> Firing
     )
     for row in stale:
         firing[f"social:{row.platform}"] = (
-            f"Social figures for {row.platform.capitalize()} are stale",
+            f"Social figures for {proper(row.platform)} are stale",
             {"platform": row.platform, "accounts": row.accounts},
         )
     return firing
@@ -152,7 +153,7 @@ def _break_open(db: Session, threshold: dict[str, Any], now: datetime) -> Firing
     )
     return {
         f"break:{row.id}": (
-            f"{row.kind.capitalize()} for {row.ref} on {row.day} does not add up",
+            f"{proper(row.kind)} for {row.ref} on {row.day} does not add up",
             {
                 "break_id": row.id,
                 "day": row.day.isoformat(),
@@ -229,7 +230,7 @@ def _token_expiring(db: Session, threshold: dict[str, Any], now: datetime) -> Fi
     rows = db.scalars(select(m.Integration).where(m.Integration.credential_expires_at < soon))
     return {
         row.kind: (
-            f"The credential for {row.kind.capitalize()} expires soon",
+            f"The credential for {proper(row.kind)} expires soon",
             {
                 "integration": row.kind,
                 "expires_at": row.credential_expires_at.isoformat()

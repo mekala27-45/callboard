@@ -14,6 +14,7 @@ from sqlalchemy import func, select, text
 from callboard import __version__
 from callboard.db import models as m
 from callboard.domain.permissions import Action
+from callboard.domain.terms import proper
 from callboard.ingest.vendor import NeedsReconnect, Vendor, VendorThrottled, VendorUnavailable
 from callboard.ops import audit
 from callboard.queue import jobs
@@ -436,7 +437,7 @@ def reconnect(
     for schedule in db.scalars(select(m.Schedule).where(m.Schedule.integration == kind)):
         enqueue_schedule(db, schedule, now)  # catch up now, without waiting for the next slot
     db.commit()
-    return Done(ok=True, message=f"{kind.capitalize()} is connected. Its pulls are queued.")
+    return Done(ok=True, message=f"{proper(kind)} is connected. Its pulls are queued.")
 
 
 @router.post("/systems/schedules/{name}/run", response_model=Done)
@@ -504,6 +505,31 @@ def replay_letter(
     )
     db.commit()
     return Done(ok=True, message=message)
+
+
+@router.post("/systems/dead-letters/{letter_id}/handled", response_model=Done)
+def mark_letter_handled(
+    letter_id: int, ctx: Ctx, db: Db, viewer: Annotated[Viewer, Depends(require(Action.REPLAY))]
+) -> Done:
+    """Close a letter whose data came in another way. A delivery in a shape we cannot read
+    will fail a replay every time. Its events arrive later, when the reconciliation asks the
+    vendor to send them again, and then a person closes the letter here."""
+    letter = db.get(m.DeadLetter, letter_id)
+    if letter is None or letter.resolved_at is not None:
+        raise not_found()
+    now = ctx.clock.now()
+    letter.resolved_at = now
+    audit.record(
+        db,
+        now=now,
+        actor_id=viewer.id,
+        action="dead_letter.handled",
+        entity="dead_letter",
+        entity_id=letter_id,
+        after={"reference": letter.reference},
+    )
+    db.commit()
+    return Done(ok=True, message="Marked as handled. It no longer counts toward the alert.")
 
 
 @router.post("/systems/jobs/{job_id}/replay", response_model=Done)

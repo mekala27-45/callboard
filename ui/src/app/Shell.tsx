@@ -2,6 +2,7 @@ import * as Menu from "@radix-ui/react-dropdown-menu";
 import { NavLink, Outlet } from "react-router";
 
 import { label } from "../lib/format";
+import { useOpenAlerts } from "../pages/Alerts";
 import { Search } from "./Search";
 import { can, useMeta, useSession, useSignOut } from "./session";
 import { useTheme, type Theme } from "./theme";
@@ -16,6 +17,8 @@ const PAGES: Page[] = [
   { to: "/", name: "Today", needs: "view_today" },
   { to: "/portfolio", name: "Portfolio", needs: "view_portfolio" },
   { to: "/systems", name: "Systems", needs: "view_systems" },
+  { to: "/alerts", name: "Alerts", needs: "ack_alert" },
+  { to: "/chaos", name: "Chaos", needs: "use_chaos" },
 ];
 
 const THEMES: { value: Theme; name: string }[] = [
@@ -32,6 +35,7 @@ export function Shell() {
   const signOut = useSignOut();
   const [theme, setTheme] = useTheme();
   const me = session.data;
+  const openAlerts = useOpenAlerts(can(me, "ack_alert")).data?.length ?? 0;
 
   return (
     <div className="shell">
@@ -53,6 +57,12 @@ export function Shell() {
                   className={({ isActive }) => `rail__link${isActive ? " rail__link--here" : ""}`}
                 >
                   {page.name}
+                  {page.to === "/alerts" && openAlerts > 0 && (
+                    <span className="rail__count mono">
+                      {openAlerts}
+                      <span className="sr-only"> open</span>
+                    </span>
+                  )}
                 </NavLink>
               </li>
             ))}

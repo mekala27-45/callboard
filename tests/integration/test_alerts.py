@@ -50,7 +50,7 @@ def test_a_broken_integration_opens_an_alert_that_clears_itself_after_the_fix(st
     stack.fault("youtube", "token_expiry", strength=2, minutes=5)
     stack.advance(3 * MINUTE, step=MINUTE)  # the pull is refused, then the alerts are checked
     (alert,) = [a for a in live(stack) if a["rule"] == "integration_reconnect"]
-    assert alert["title"] == "Youtube needs to be reconnected" and alert["state"] == "open"
+    assert alert["title"] == "YouTube needs to be reconnected" and alert["state"] == "open"
     assert (alert["owner"], alert["backup"]) == ("Dana Whitlock", "Avery Lindholm")
     assert alert["runbook"] == "integration-reconnect" and alert["severity"] == "high"
     today = stack.console.get("/api/today").json()
@@ -107,6 +107,24 @@ def test_a_dead_letter_raises_an_alert_until_a_person_handles_it(stack: Stack) -
     (again,) = stack.console.get("/api/systems").json()["dead_letters"]
     assert again["id"] != letter["id"]
     assert [a["state"] for a in live(stack) if a["rule"] == "dead_letters"] == ["open"]
+
+
+def test_a_letter_marked_handled_stops_counting_and_the_alert_clears_itself(stack: Stack) -> None:
+    sign_in(stack.console, "ops_manager")
+    deliver(stack, "subscriptions", [{**sale(1, stack.clock.now()), "creator": "cr_999"}], "dl_bad")
+    stack.advance(2 * MINUTE, step=MINUTE)
+    (letter,) = stack.console.get("/api/systems").json()["dead_letters"]
+    handled = stack.console.post(
+        f"/api/systems/dead-letters/{letter['id']}/handled", headers=ORIGIN
+    )
+    assert handled.json()["ok"] is True
+    again = stack.console.post(f"/api/systems/dead-letters/{letter['id']}/handled", headers=ORIGIN)
+    assert again.status_code == 404  # it is closed; there is nothing left to handle
+    stack.advance(2 * MINUTE, step=MINUTE)
+    assert stack.console.get("/api/systems").json()["dead_letters"] == []
+    assert [a for a in live(stack) if a["rule"] == "dead_letters"] == []
+    audit = stack.console.get("/api/systems/audit").json()
+    assert "dead_letter.handled" in {entry["action"] for entry in audit}
 
 
 def test_a_person_can_close_an_alert_and_it_stays_closed_for_a_day(stack: Stack) -> None:

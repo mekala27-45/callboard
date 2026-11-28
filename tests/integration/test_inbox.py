@@ -186,3 +186,24 @@ def test_click_batches_are_idempotent_too(stack: Stack) -> None:
     assert count(stack, m.LinkClick) == 30
     cell = [row for row in figures(stack, "clicks") if row[6]]
     assert [(row[4], row[5]) for row in cell] == [("unverified", 30)]
+
+
+def test_the_newest_deliveries_can_be_sent_again_under_their_old_ids(stack: Stack) -> None:
+    """What a vendor does when it retries a delivery that had in fact arrived."""
+    stack.settle()
+    before = figures(stack)
+    assert inbox_duplicates(stack) == 0
+    asked = stack.vendor.post("/admin/resend", json={"source": "subscriptions", "count": 2})
+    assert asked.status_code == 202 and asked.json() == {"queued": 2}
+    stack.settle()
+    assert inbox_duplicates(stack) == 2  # counted, and answered 200 so the vendor stops
+    assert figures(stack) == before  # and nothing about revenue changed
+    refused = stack.vendor.post("/admin/resend", json={"source": "instagram", "count": 1})
+    assert refused.status_code == 422
+
+
+def inbox_duplicates(stack: Stack) -> int:
+    with stack.ctx.sessions() as db:
+        return int(
+            db.execute(text("SELECT COALESCE(sum(duplicates), 0) FROM app.inbox")).scalar_one()
+        )

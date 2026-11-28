@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router";
 
 import { api } from "../api/client";
 import type { AuditOut, Done, IntegrationOut, RunOut, ScheduleOut, Systems } from "../api/types";
@@ -54,6 +55,7 @@ export function SystemsPage() {
   const runNow = useAction((name) => `/api/systems/schedules/${name}/run`);
   const replayLetter = useAction((id) => `/api/systems/dead-letters/${id}/replay`);
   const replayJob = useAction((id) => `/api/systems/jobs/${id}/replay`);
+  const handled = useAction((id) => `/api/systems/dead-letters/${id}/handled`);
 
   if (systems.isPending) return <Loading what="the systems page" />;
   if (systems.isError) return <ErrorNote error={systems.error} doing="load the systems page" />;
@@ -234,6 +236,11 @@ export function SystemsPage() {
 
       <section aria-labelledby="dead">
         <h2 id="dead">Dead letters and dead jobs</h2>
+        <p className="muted section__note">
+          Replay runs a stored delivery through processing again. Mark handled closes a letter
+          whose data has come in another way. <Link to="/runbooks/dead-letters">The runbook</Link>{" "}
+          says when to use which.
+        </p>
         {data.dead_letters.length === 0 && data.dead_jobs.length === 0 ? (
           <Empty>Nothing is set aside. Every delivery and every job went through.</Empty>
         ) : (
@@ -260,14 +267,24 @@ export function SystemsPage() {
                     <td>{formatAgo(letter.created_at, now)}</td>
                     <td className="actions">
                       {can(me, "replay") && (
-                        <button
-                          type="button"
-                          className="button"
-                          disabled={replayLetter.isPending}
-                          onClick={() => replayLetter.mutate(String(letter.id))}
-                        >
-                          Replay
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            className="button"
+                            disabled={replayLetter.isPending}
+                            onClick={() => replayLetter.mutate(String(letter.id))}
+                          >
+                            Replay
+                          </button>{" "}
+                          <button
+                            type="button"
+                            className="button"
+                            disabled={handled.isPending}
+                            onClick={() => handled.mutate(String(letter.id))}
+                          >
+                            Mark handled
+                          </button>
+                        </>
                       )}
                     </td>
                   </tr>
@@ -377,7 +394,9 @@ export function SystemsPage() {
                   <td>{label(rule.severity)}</td>
                   <td>{rule.owner}</td>
                   <td>{rule.backup}</td>
-                  <td className="mono wide">docs/runbooks/{rule.runbook}.md</td>
+                  <td className="wide">
+                    <Link to={`/runbooks/${rule.runbook}`}>Open the runbook</Link>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -457,9 +476,9 @@ function IntegrationRow({ integration, now, onReconnect, busy }: IntegrationRowP
           ? "No expiry"
           : formatUntil(integration.credential_expires_at, now)}
       </td>
-      <td className="wide">
+      <td className="wide nowrap">
         {integration.owner}
-        <span className="cell__sub">Backup {integration.backup}</span>
+        <span className="cell__sub nowrap">Backup {integration.backup}</span>
       </td>
       <td className="actions">
         {onReconnect && (
@@ -508,9 +527,9 @@ function ScheduleRow({ schedule, now, onRun, busy }: ScheduleRowProps) {
         {cronWords(schedule.cron)}
         <span className="cell__sub mono">{schedule.cron}</span>
       </td>
-      <td className="wide">
+      <td className="wide nowrap">
         {schedule.owner}
-        <span className="cell__sub">Backup {schedule.backup}</span>
+        <span className="cell__sub nowrap">Backup {schedule.backup}</span>
       </td>
       <td className="actions">
         {onRun && (
