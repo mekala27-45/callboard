@@ -55,8 +55,12 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         raise SettingsError(
             "Missing environment values: " + ", ".join(missing) + ". See docs/environments.md."
         )
-    public = env.get("PUBLIC_BASE_URL") or env.get("RENDER_EXTERNAL_URL") or "http://127.0.0.1:8000"
-    internal = env.get("INTERNAL_BASE_URL") or f"http://127.0.0.1:{env.get('PORT') or '8000'}"
+    # With no address given, both are this machine on the port the web process listens on.
+    # A fixed 8000 here once refused every sign in on a second local instance: the Origin
+    # of the browser did not match the address the service believed it had.
+    local = f"http://127.0.0.1:{env.get('PORT') or '8000'}"
+    public = env.get("PUBLIC_BASE_URL") or env.get("RENDER_EXTERNAL_URL") or local
+    internal = env.get("INTERNAL_BASE_URL") or local
     return Settings(
         database_url=normalize_database_url(env["DATABASE_URL"]),
         secret_key=env["SECRET_KEY"],
