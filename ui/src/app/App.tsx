@@ -1,5 +1,6 @@
 import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { lazy, Suspense, useState } from "react";
+import type { ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 
 import { ApiError } from "../api/client";
@@ -53,6 +54,19 @@ function Home() {
   return can(session.data, "view_today") ? <TodayPage /> : <Navigate to="/portfolio" replace />;
 }
 
+/**
+ * A page the role cannot open looks like a page that does not exist. This only keeps the
+ * console tidy. The service makes the same decision for itself on every request.
+ */
+function Needs({ action, children }: { action: string; children: ReactNode }) {
+  const session = useSession();
+  return can(session.data, action) ? children : <NotFoundPage />;
+}
+
+function guarded(action: string, page: ReactNode) {
+  return <Needs action={action}>{page}</Needs>;
+}
+
 export function AppRoutes() {
   return (
     <Routes>
@@ -65,7 +79,7 @@ export function AppRoutes() {
         }
       >
         <Route index element={<Home />} />
-        <Route path="portfolio" element={<PortfolioPage />} />
+        <Route path="portfolio" element={guarded("view_portfolio", <PortfolioPage />)} />
         <Route
           path="creators/:creatorId"
           element={
@@ -74,10 +88,10 @@ export function AppRoutes() {
             </Suspense>
           }
         />
-        <Route path="systems" element={<SystemsPage />} />
-        <Route path="alerts" element={<AlertsPage />} />
-        <Route path="runbooks/:key" element={<RunbookPage />} />
-        <Route path="chaos" element={<ChaosPage />} />
+        <Route path="systems" element={guarded("view_systems", <SystemsPage />)} />
+        <Route path="alerts" element={guarded("ack_alert", <AlertsPage />)} />
+        <Route path="runbooks/:key" element={guarded("ack_alert", <RunbookPage />)} />
+        <Route path="chaos" element={guarded("use_chaos", <ChaosPage />)} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

@@ -9,7 +9,7 @@ export function NotFoundPage() {
         This address does not lead to a page, or it leads to one you cannot open.
       </PageHead>
       <p>
-        <Link to="/">Go to the board for today</Link>
+        <Link to="/">Go to your start page</Link>
       </p>
     </>
   );

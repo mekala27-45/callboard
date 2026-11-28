@@ -99,14 +99,21 @@ describe("the chaos page", () => {
     ]);
   });
 
-  it("is not offered to anyone but an admin, and says so when the switches are off", async () => {
+  it("does not exist for anyone but an admin", async () => {
     serve({
       "GET /api/alerts": [],
       "GET /api/session": { ...me, role: "ops_manager", permissions: ["view_today", "ack_alert"] },
     });
     renderApp("/chaos");
-    // No route answers for the switches, as on a deployment without demo mode.
-    expect(await screen.findByText(/The fault switches are off here\./)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Nothing here" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Chaos" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Run the full drill" })).not.toBeInTheDocument();
+  });
+
+  it("says that the switches are off on a deployment without demo mode", async () => {
+    // No route answers for the switches there, also for an admin.
+    serve({ "GET /api/alerts": [] });
+    renderApp("/chaos");
+    expect(await screen.findByText(/The fault switches are off here\./)).toBeInTheDocument();
   });
 });

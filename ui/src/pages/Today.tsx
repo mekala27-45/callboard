@@ -3,7 +3,7 @@ import { Link } from "react-router";
 
 import { api } from "../api/client";
 import type { CadenceItem, Today } from "../api/types";
-import { useMeta } from "../app/session";
+import { can, useMeta, useSession } from "../app/session";
 import { formatAgo, formatCount, formatDay, formatDayFull, formatTime, label } from "../lib/format";
 import { useParam } from "../lib/params";
 import { CADENCE_LAMP, Lamp, stateLamp } from "../ui/Lamp";
@@ -38,6 +38,7 @@ function dataThrough(items: CadenceItem[]): string | null {
 
 export function TodayPage() {
   const meta = useMeta();
+  const session = useSession();
   const [show, setShow] = useParam("show", "due");
   const [operator, setOperator] = useParam("operator");
   const [platform, setPlatform] = useParam("platform");
@@ -136,28 +137,31 @@ export function TodayPage() {
         )}
 
         <div>
-          <section aria-labelledby="open-alerts">
-            <h2 id="open-alerts">Open alerts</h2>
-            {board.alerts.length === 0 ? (
-              <Empty>No alert is open.</Empty>
-            ) : (
-              <ul className="list">
-                {board.alerts.map((alert) => (
-                  <li key={alert.id}>
-                    <Lamp kind={stateLamp(alert.state)} tag />
-                    <span>
-                      {alert.title}
-                      <span className="cell__sub">
-                        {label(alert.severity)} severity. Owner {alert.owner}. Opened{" "}
-                        {formatAgo(alert.opened_at, now)}.{" "}
-                        <Link to={`/runbooks/${alert.runbook}`}>Open the runbook</Link>
+          {/* An operator is not sent the alerts. An empty list here would read as all clear. */}
+          {can(session.data, "ack_alert") && (
+            <section aria-labelledby="open-alerts">
+              <h2 id="open-alerts">Open alerts</h2>
+              {board.alerts.length === 0 ? (
+                <Empty>No alert is open.</Empty>
+              ) : (
+                <ul className="list">
+                  {board.alerts.map((alert) => (
+                    <li key={alert.id}>
+                      <Lamp kind={stateLamp(alert.state)} tag />
+                      <span>
+                        {alert.title}
+                        <span className="cell__sub">
+                          {label(alert.severity)} severity. Owner {alert.owner}. Opened{" "}
+                          {formatAgo(alert.opened_at, now)}.{" "}
+                          <Link to={`/runbooks/${alert.runbook}`}>Open the runbook</Link>
+                        </span>
                       </span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
 
           {board.by_operator.length > 1 && (
             <section aria-labelledby="coverage-gaps">

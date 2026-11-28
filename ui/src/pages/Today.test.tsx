@@ -78,6 +78,8 @@ describe("the board for today", () => {
     await screen.findByRole("heading", { name: "Today" });
     expect(screen.queryByRole("heading", { name: "By operator" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Coverage gaps" })).not.toBeInTheDocument();
+    // An operator is sent no alerts, so the page must not say that none is open.
+    expect(screen.queryByRole("heading", { name: "Open alerts" })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Operator")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Systems" })).not.toBeInTheDocument();
   });
