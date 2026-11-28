@@ -21,6 +21,11 @@ class Action(StrEnum):
     RECONNECT = "reconnect"
     RETRY_REPAIR = "retry_repair"
     USE_CHAOS = "use_chaos"
+    VIEW_ACCOUNTS = "view_accounts"
+    MANAGE_OWNERSHIP = "manage_ownership"
+    VIEW_HEALTH = "view_health"
+    REPORT_HEALTH = "report_health"
+    MANAGE_HEALTH = "manage_health"
 
 
 class Scope(StrEnum):
@@ -43,10 +48,24 @@ MATRIX: dict[Role, frozenset[Action]] = {
             Action.VIEW_REVENUE,
             Action.VIEW_SYSTEMS,
             Action.ACK_ALERT,
+            Action.VIEW_ACCOUNTS,
+            Action.VIEW_HEALTH,
+            Action.REPORT_HEALTH,
+            Action.MANAGE_HEALTH,
         }
     ),
-    # Operators post. They see what is due on their accounts and never see revenue.
-    Role.OPERATOR: frozenset({Action.VIEW_TODAY, Action.VIEW_CREATOR}),
+    # Operators post. They see what is due on their accounts and never see revenue. They are
+    # the first to notice trouble with an account, so they may report it. Moving an incident
+    # along, and who owns which account, stay with the managers.
+    Role.OPERATOR: frozenset(
+        {
+            Action.VIEW_TODAY,
+            Action.VIEW_CREATOR,
+            Action.VIEW_ACCOUNTS,
+            Action.VIEW_HEALTH,
+            Action.REPORT_HEALTH,
+        }
+    ),
     # Finance sees revenue for every creator and nothing about integrations or credentials.
     Role.FINANCE: frozenset(
         {

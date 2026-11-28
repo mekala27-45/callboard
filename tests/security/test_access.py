@@ -35,8 +35,9 @@ EXPECTED: dict[Role, set[str]] = {
     Role.OPS_MANAGER: {a.value for a in Action} - {"use_chaos"},
     Role.ACCOUNT_MANAGER: {
         "view_today", "view_portfolio", "view_creator", "view_revenue", "view_systems", "ack_alert",
+        "view_accounts", "view_health", "report_health", "manage_health",
     },
-    Role.OPERATOR: {"view_today", "view_creator"},
+    Role.OPERATOR: {"view_today", "view_creator", "view_accounts", "view_health", "report_health"},
     Role.FINANCE: {"view_portfolio", "view_creator", "view_revenue", "ack_alert", "retry_repair"},
 }  # fmt: skip
 # One real route per action. A role that may not do it gets 403. A role that may gets
@@ -53,6 +54,11 @@ ROUTE_FOR: dict[Action, tuple[str, str]] = {
     Action.REPLAY: ("POST", "/api/systems/jobs/999999/replay"),
     Action.RECONNECT: ("POST", "/api/systems/integrations/nothing/reconnect"),
     Action.RETRY_REPAIR: ("POST", "/api/breaks/999999/retry"),
+    Action.VIEW_ACCOUNTS: ("GET", "/api/accounts"),
+    Action.MANAGE_OWNERSHIP: ("DELETE", "/api/absences/999999"),
+    Action.VIEW_HEALTH: ("GET", "/api/health-incidents"),
+    Action.REPORT_HEALTH: ("POST", "/api/health-incidents/999999/notes"),
+    Action.MANAGE_HEALTH: ("POST", "/api/health-incidents/999999/move"),
 }
 
 
