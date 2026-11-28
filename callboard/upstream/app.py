@@ -16,7 +16,7 @@ import secrets
 import threading
 from collections.abc import Callable, Iterator
 from datetime import UTC, date, datetime, timedelta
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, FastAPI, Query, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
@@ -28,7 +28,12 @@ from callboard.domain.days import day_close
 from callboard.domain.terms import IntegrationKind, Platform
 from callboard.settings import AGENCY_TZ
 from callboard.upstream import faults
-from callboard.upstream.emitter import Emitter, queue_click_replay, queue_redelivery
+from callboard.upstream.emitter import (
+    Emitter,
+    queue_click_replay,
+    queue_delivery,
+    queue_redelivery,
+)
 from callboard.upstream.faults import FaultKind, FaultRefused
 from callboard.upstream.models import Delivery, Fault, SocialDay, Token, TruthClick, TruthPost
 from callboard.upstream.simulator import Simulator, read_state
@@ -473,6 +478,37 @@ def state(_actor: Admin, sim: Sim, db: Db) -> dict[str, Any]:
         "deliveries_failed": failed,
         "seconds_since_emitter_tick": seconds,
     }
+
+
+class ResendRequest(BaseModel):
+    source: Literal["subscriptions", "links"]
+    count: int = Field(default=5, ge=1, le=20)
+
+
+@router.post("/admin/resend", status_code=202)
+def resend(body: ResendRequest, _actor: Admin, sim: Sim, db: Db) -> dict[str, int]:
+    """Send the newest deliveries again under their old ids, the way a vendor retries after
+    a timeout that never happened. A drill uses it so the console has duplicates to count
+    without waiting for the next sale."""
+    now = sim.clock.now()
+    newest = db.scalars(
+        select(Delivery)
+        .where(Delivery.source == body.source, Delivery.status == "sent")
+        .order_by(Delivery.id.desc())
+        .limit(body.count)
+    ).all()
+    for sent in newest:
+        queue_delivery(
+            db,
+            source=sent.source,
+            kind=sent.kind,
+            shape=sent.shape,
+            events=sent.events,
+            due_at=now,
+            delivery_id=sent.delivery_id,
+        )
+    db.commit()
+    return {"queued": len(newest)}
 
 
 @router.post("/admin/tick")
