@@ -1,5 +1,5 @@
 import * as Popover from "@radix-ui/react-popover";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import type { Figure } from "../api/types";
 import {
@@ -67,6 +67,7 @@ export function figureText(figure: Figure): string {
 export function FigureFacts({ figure, now }: { figure: Figure; now: Date }) {
   const [first, last] = periodDays(figure);
   const kind = STATUS_LAMP[figure.status];
+  const listId = useId();
   return (
     <div className="facts">
       <div className="facts__head">
@@ -99,8 +100,11 @@ export function FigureFacts({ figure, now }: { figure: Figure; now: Date }) {
       </dl>
       {figure.exclusions.length > 0 && (
         <div className="facts__block">
-          <h3>Left out of this number</h3>
-          <ul>
+          {/* Not a heading: the panel opens on any page, under any heading level. */}
+          <p className="facts__title" id={listId}>
+            Left out of this number
+          </p>
+          <ul aria-labelledby={listId}>
             {figure.exclusions.map((exclusion) => (
               <li key={`${exclusion.status}:${exclusion.reason}`}>
                 <LampGlyph
@@ -240,11 +244,21 @@ function CompleteFigure({
             <span className="figure__value mono">{figureText(figure)}</span>
             <LampGlyph tone={kind.tone} shape={kind.shape} />
           </span>
-          {leftOut !== null && <span className="figure__excluded">{leftOut}</span>}
+          {/* The spaces are not drawn. They keep the words apart for anything that reads the
+              button as text, such as a checker that compares it with the name. */}
+          {leftOut !== null && (
+            <>
+              {" "}
+              <span className="figure__excluded">{leftOut}</span>
+            </>
+          )}
           {estimate !== null && (
-            <span className="figure__excluded">
-              estimate <span className="mono">{estimate}</span>
-            </span>
+            <>
+              {" "}
+              <span className="figure__excluded">
+                estimate <span className="mono">{estimate}</span>
+              </span>
+            </>
           )}
         </button>
       </Popover.Trigger>

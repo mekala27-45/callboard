@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from urllib.parse import urlsplit
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page, Route, expect
 
 from tests.e2e.conftest import BASE_URL, SignIn, axe_violations, settle
 
@@ -68,6 +69,43 @@ def test_the_sign_in_page_passes_axe_and_fits_its_width(
     expect(page.get_by_role("heading", name="Sign in as a demo person")).to_be_visible()
     settle(page)
     assert problems_on(page, "/sign-in") == []
+
+
+def test_a_total_that_leaves_cells_out_passes_axe_too(sign_in: SignIn) -> None:
+    # The pages draw this state only while data is missing, so the test makes it: the answer
+    # of the service is changed on its way to the page. The first version of this suite
+    # passed here on loaded data and failed in CI, where the history was still coming in.
+    page = sign_in("ops_manager")
+
+    def leave_cells_out(route: Route) -> None:
+        response = route.fetch()
+        body = response.json()
+        for figure in body["totals"].values():
+            figure.update(
+                status="unverified",
+                reason="Leaves out 1,365 of 1,400 cells. The statement for 27 November is late.",
+                cells=1400,
+                excluded=1365,
+                estimate=(figure["value"] or 0) + 1000,
+                exclusions=[
+                    {
+                        "status": "unverified",
+                        "reason": "The statement for 27 November is late.",
+                        "cells": 1365,
+                    }
+                ],
+            )
+        route.fulfill(response=response, json=body)
+
+    page.route("**/api/portfolio*", leave_cells_out)
+    page.goto("/portfolio?estimates=1")
+    settle(page)
+    expect(page.get_by_text("leaves out 1,365 of 1,400 cells").first).to_be_visible()
+    expect(page.get_by_text(re.compile("^estimate")).first).to_be_visible()
+    assert axe_violations(page) == []
+    page.locator("button.figure").first.click()
+    expect(page.get_by_role("dialog")).to_contain_text("Left out of this number")
+    assert axe_violations(page) == []
 
 
 def test_no_page_asks_anything_of_another_site(sign_in: SignIn) -> None:

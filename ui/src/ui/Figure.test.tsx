@@ -78,7 +78,10 @@ describe("a figure on the board", () => {
     const number = screen.getByRole("button", {
       name: "Net revenue: $20,000.00, leaves out 1,021 of 1,063 cells, estimate $34,734.51, unverified. The statement for 27 November is late.",
     });
-    expect(number).toHaveTextContent("$20,000.00leaves out 1,021 of 1,063 cellsestimate $34,734.51");
+    expect(number).toHaveTextContent(
+      "$20,000.00 leaves out 1,021 of 1,063 cells estimate $34,734.51",
+    );
+
     await userEvent.click(number);
     expect(
       await screen.findByRole("dialog", { name: "Net revenue: where it comes from" }),

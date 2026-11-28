@@ -823,9 +823,10 @@
   border-top: 1px solid var(--line);
 }
 
-.facts__block h3 {
+.facts__title {
   margin-bottom: 6px;
   font-size: 13px;
+  font-weight: 600;
 }
 
 .facts__block li {
