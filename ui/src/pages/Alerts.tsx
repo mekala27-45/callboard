@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { Link } from "react-router";
 
 import { api } from "../api/client";
-import type { AlertOut } from "../api/types";
+import type { AlertOut, TriageNote } from "../api/types";
 import { can, useOpenAlerts, useSession } from "../app/session";
 import { formatAgo, formatDuration, formatTime, label } from "../lib/format";
 import { useParam } from "../lib/params";
@@ -10,6 +10,7 @@ import { Lamp, stateLamp, type LampKind } from "../ui/Lamp";
 import { useNotice } from "../ui/Notice";
 import { PageHead } from "../ui/PageHead";
 import { TableWrap } from "../ui/TableWrap";
+import { TriageNoteCard } from "../ui/TriageNote";
 import { Empty, ErrorNote, Loading } from "../ui/states";
 
 const SEVERITY: Record<string, LampKind> = {
@@ -48,9 +49,18 @@ export function AlertsPage() {
     onError: (error) => notice.say(error.message, true),
   });
 
+  const notes = useQuery({
+    queryKey: ["triage", all ? "all" : "live"],
+    queryFn: () => api.get<TriageNote[]>("/api/triage", { state: all ? "all" : "live" }),
+    refetchInterval: 30_000,
+    placeholderData: keepPreviousData,
+  });
+
   const current = all ? history : open;
   const now = new Date();
   const rows = current.data ?? [];
+  const noteOf = new Map((notes.data ?? []).map((note) => [note.alert_id, note]));
+  const withNotes = rows.filter((alert) => noteOf.has(alert.id));
 
   return (
     <>
@@ -119,6 +129,12 @@ export function AlertsPage() {
                     {alert.title}
                     <span className="cell__sub">
                       <Link to={`/runbooks/${alert.runbook}`}>Open the runbook</Link>
+                      {noteOf.has(alert.id) && (
+                        <>
+                          {" "}
+                          <a href={`#note-${alert.id}`}>Read the first note</a>
+                        </>
+                      )}
                     </span>
                   </th>
                   <td>
@@ -192,6 +208,29 @@ export function AlertsPage() {
             </tbody>
           </table>
         </TableWrap>
+      )}
+
+      {withNotes.length > 0 && (
+        <section aria-labelledby="first-notes">
+          <h2 id="first-notes">First notes</h2>
+          <p className="section__note muted">
+            Each alert gets one note when it opens. A note states only what the stored values
+            support, and it may propose one action. Nothing runs until a person approves it.
+          </p>
+          <div className="triages">
+            {withNotes.map((alert) => {
+              const note = noteOf.get(alert.id);
+              return note === undefined ? null : (
+                <TriageNoteCard
+                  key={note.id}
+                  note={note}
+                  title={alert.title}
+                  mayAnswer={can(me, "approve_action")}
+                />
+              );
+            })}
+          </div>
+        </section>
       )}
     </>
   );

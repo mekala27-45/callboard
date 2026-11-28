@@ -41,3 +41,6 @@ export type TimelineEntry = Schemas["TimelineEntry"];
 export type Scorecards = Schemas["Scorecards"];
 export type Reliability = Schemas["Reliability"];
 export type SheetState = Schemas["SheetState"];
+export type TriageNote = Schemas["NoteOut"];
+export type ModelUsage = Schemas["Usage"];
+

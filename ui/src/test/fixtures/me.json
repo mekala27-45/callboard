@@ -5,6 +5,7 @@
   "scope": "all",
   "permissions": [
     "ack_alert",
+    "approve_action",
     "export",
     "manage_health",
     "manage_ownership",
