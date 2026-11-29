@@ -47,7 +47,7 @@ Under all three is a decision record that named the risk and guessed its shape w
 
 - An answer that ran into its length limit is no answer. The call goes into the ledger as failed, with the words cut off and with its tokens and its cost, because it was paid for. The rules then write the note, and the note says why: the answer of the model was cut off before the note was complete.
 - A note needs all of its parts: at least one fact, the unknowns, a cause, a risk and an action. Without one of them the rules write the note.
-- An answer has room for 3,000 tokens. A whole note with eight facts needs about 2,500.
+- An answer has room for 3,000 tokens. By a rough count a whole note with eight facts is about 2,500. That count is not a measurement, which is the first follow up.
 - The instructions to the model ask for six facts at most, each with only the references it needs.
 
 ## Proof of recovery

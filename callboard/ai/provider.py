@@ -48,8 +48,8 @@ STEPS_EXHAUSTED = "steps_exhausted"
 BAD_NOTE = "bad_note"
 CUT_OFF = "cut_off"
 
-# Room for one answer, in tokens. A whole note with eight facts and their evidence needs
-# about 2500. The first note written on the live site was cut off at a limit of 1200.
+# Room for one answer, in tokens. By a rough count a whole note with eight facts and their
+# evidence is about 2500. The first note written on the live site was cut off at 1200.
 ANSWER_ROOM = 3000
 
 
