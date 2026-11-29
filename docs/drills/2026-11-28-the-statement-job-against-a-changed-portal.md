@@ -68,5 +68,5 @@ A nightly backup that fails on GitHub. It would need a broken secret on the live
 
 ## Since
 
-The Drills page of the live site holds the completion under The portal of a vendor changes overnight: 4 minutes, entered at 22:45 as the demo admin. The drill A vendor refuses our token, run three times this evening, is entered there too.
+The Drills page of the live site holds the completion under The portal of a vendor changes overnight: 4 minutes, entered at 22:45 as the demo admin. The drill A vendor refuses our token, run four times this evening, is entered there too.
 
