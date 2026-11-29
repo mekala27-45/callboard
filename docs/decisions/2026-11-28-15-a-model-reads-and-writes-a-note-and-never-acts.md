@@ -36,3 +36,12 @@ A quote can be checked only against the text it came from, and that text came fr
 - The check for instructions in a line is a list of patterns. It will miss a sentence that orders something in words the list does not hold. That is why it is not the only guard: the model cannot act, the actions are six, and a person approves.
 - The published price of the model is written in the code. When the price changes, the ledger is wrong until the constant is changed.
 - The first call with a real key happens on the live system. The tests use recorded answers. If the provider refuses the shape of the request, the note says the model did not answer and the rules write it.
+
+## Since
+
+Three things changed the same evening, each after the live system showed it.
+
+- An answer of the model that was cut off at its length limit is refused, and a note needs all five of its parts. The last risk above named the first call with a real key and guessed its shape wrong. `docs/incidents/2026-11-28-the-first-note-of-the-model-was-cut-off.md` has it.
+- The reason a fact was taken out now ends with what the fact cited, and the console lists the reasons.
+- The model is also given the title of the alert, as a line. For an alert whose cause is not in the queue, such as a failed statement job, the title is the only place where the step that failed can be read. A line is masked and cut like a line of a log, and a fact cannot cite it.
+
