@@ -205,6 +205,7 @@ Not done, and worth knowing:
 
 - Nothing was measured under load. Two hundred accounts and about 1,800 events a day are not high volume.
 - The schedules of the code host are best effort. On the first day the first scheduled run came hours late. The console raises its own alert when the outside monitor or the statement job goes silent. It has no such alert for the nightly backup yet. A backup that fails is a red run on the code host. A backup that never starts shows nowhere.
+- The lamp of a vendor that is asked once a day, for the statement or the link summary, says ok when its job found nothing to ask. A vendor that goes down between two statements shows when the next one is due. The numbers of that day stay unverified until then, and the late statement alert opens.
 - The changed handoff page has not been read by a second new reader.
 
 Left out on purpose:

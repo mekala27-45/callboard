@@ -37,7 +37,7 @@ Outside the demo that is one person and one backup. Write both names here when t
 
 1. **Drills** page: the newest record of the drill named Restore the database from a backup should be less than eight days old and should not say did not pass.
 2. **Reports** page: the reliability table, and what the model cost.
-3. GitHub, Actions tab: the workflows `monitor`, `statement`, `backup` and `nightly` have run on their schedules. On the first day of this repository the first scheduled run came hours late, and `docs/incidents/` has the note. If a schedule has not fired for a day, start the workflow by hand from its page.
+3. GitHub, Actions tab: the workflows `monitor`, `statement`, `backup` and `nightly` have run on their schedules. On the first day of this repository the first scheduled run came hours late, and `docs/incidents/` has the note. If a schedule has not fired for a day, start the workflow by hand from its page. A red run of `backup` means no backup was made that night. The monitor and the statement job end green even when they fail, and say so in the console instead.
 
 ## Where each secret lives
 

@@ -517,10 +517,10 @@ One row per vendor connection: five platforms, the subscription platform and the
 | `credential_cipher` | text | The long lived credential, encrypted. Nothing returns it to a screen. |
 | `credential_expires_at` | timestamp with time zone, may be empty | When the credential runs out. An alert opens seven days before. |
 | `token_cipher` | text, may be empty | The short lived access token, encrypted. |
-| `token_expires_at` | timestamp with time zone, may be empty | When the access token runs out. The connector renews it before. |
+| `token_expires_at` | timestamp with time zone, may be empty | When the access token runs out. The connector asks for a new one at the next request that needs it. The statement and the link summary are asked for once per day, so for those two vendors this time can lie in the past. |
 | `connected_at` | timestamp with time zone | When it was last connected. A value that changes for a day before this is a first load, not a restatement. |
-| `last_success_at` | timestamp with time zone, may be empty | The last call that worked. |
-| `last_attempt_at` | timestamp with time zone, may be empty | The last call that was tried. |
+| `last_success_at` | timestamp with time zone, may be empty | When a pull job for this vendor last ended well. A job that had nothing to ask the vendor for counts too. |
+| `last_attempt_at` | timestamp with time zone, may be empty | When a pull job last reported on this vendor, whether it went well or not. |
 | `last_error` | text, may be empty | Why the last call failed, in our own words. Empty when it worked. |
 | `consecutive_failures` | integer | Failed calls in a row. Zero after a success. |
 | `throttled_until` | timestamp with time zone, may be empty | The vendor asked us to wait until then. |
