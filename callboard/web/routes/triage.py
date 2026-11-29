@@ -30,6 +30,7 @@ FLOOR_WORDS = {
     "redaction_refused": "the request held something the model must not see",
     "steps_exhausted": "the model did not hand in a note within eight steps",
     "bad_note": "the model handed in a note that could not be read",
+    "cut_off": "the answer of the model was cut off before the note was complete",
 }
 
 
