@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -114,3 +115,28 @@ def test_every_runbook_stays_inside_what_the_console_can_draw() -> None:
         if line.lstrip().startswith("|") or "**" in line or line.startswith("#### ")
     ]
     assert offenders == []
+
+
+PRESSED = re.compile(
+    r"[Pp]ress(?:es)? ([A-Z][a-z]+(?: [a-z]+){0,4}?)(?= on\b| again\b|[.,]|$)", re.MULTILINE
+)
+
+
+def test_every_button_a_page_tells_people_to_press_exists_in_the_console() -> None:
+    """A runbook once named a button the console does not have. The person on call would
+    have looked for it at the worst moment."""
+    pages = [*runbooks(), ROOT / "docs" / "operator-guide.md", ROOT / "docs" / "HANDOFF.md"]
+    interface = "\n".join(
+        path.read_text(encoding="utf-8")
+        for path in (ROOT / "ui" / "src").rglob("*.tsx")
+        if ".test." not in path.name
+    )
+    named = [
+        (page.name, name)
+        for page in pages
+        for name in PRESSED.findall(
+            page.read_text(encoding="utf-8").replace("*", "").replace("`", "")
+        )
+    ]
+    assert len(named) >= 15, named
+    assert [f"{page}: {name}" for page, name in named if name not in interface] == []
