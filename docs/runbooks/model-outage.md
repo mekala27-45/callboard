@@ -16,6 +16,7 @@ Reports page, the section on the model. The column Ended says what happened to e
 | Rate limited | Too many calls in a short time. |
 | Key refused | The key was deleted, expired, or the account has no credit. |
 | Request refused | The provider does not accept the shape of the request. That is ours to fix. |
+| Unreadable answer | The provider answered with something that is not the agreed shape. Ours to look at if it repeats. |
 | Redaction refused | A request still held something the model must not see, and was not sent. That is ours to fix, and it is the guard working. |
 
 ## Fix
