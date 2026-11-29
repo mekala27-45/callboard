@@ -29,6 +29,11 @@ SCHEDULER_SECONDS = 5.0
 WORKER_THREADS = 3
 
 
+# What a run row says from the moment the work starts until it ends. If the process dies in
+# between, this is what stays, and it is then true.
+UNFINISHED = "The run did not finish."
+
+
 class RetryLater(Exception):
     """Not a failure. The vendor asked us to wait. The job goes back and keeps its attempts."""
 
@@ -185,7 +190,7 @@ class Worker:
                 started_at=started,
                 ended_at=started,
                 status=RunStatus.FAILED,
-                error="The run did not finish.",
+                error=UNFINISHED,
                 correlation_id=job.correlation_id,
             )
             db.add(record)

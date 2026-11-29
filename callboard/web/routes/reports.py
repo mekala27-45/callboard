@@ -20,6 +20,7 @@ from callboard.domain.days import local_day
 from callboard.domain.permissions import Action
 from callboard.domain.terms import Platform, Role
 from callboard.ops import audit
+from callboard.queue import jobs
 from callboard.reports import morning
 from callboard.reports.tables import Line, Report, provenance_table, rollup_table, to_csv, to_xlsx
 from callboard.settings import AGENCY_TZ
@@ -190,12 +191,13 @@ def reliability(
         for rule_id, alerts in sorted(by_rule.items(), key=lambda item: -len(item[1]))
     ]
     runs: dict[str, dict[str, int]] = defaultdict(lambda: {"runs": 0, "failed": 0, "deferred": 0})
-    for job_type, status in db.execute(
-        select(m.JobRun.job_type, m.JobRun.status).where(m.JobRun.started_at >= since)
+    in_flight = jobs.runs_in_flight(db, now)  # stored as failed until they end, and not failed
+    for run_id, job_type, status in db.execute(
+        select(m.JobRun.id, m.JobRun.job_type, m.JobRun.status).where(m.JobRun.started_at >= since)
     ):
         line = runs[job_type]
         line["runs"] += 1
-        if status in ("failed", "deferred"):
+        if status in ("failed", "deferred") and run_id not in in_flight:
             line[status] += 1
     letters: dict[str, int] = defaultdict(int)
     for source in db.scalars(select(m.DeadLetter.source).where(m.DeadLetter.created_at >= since)):

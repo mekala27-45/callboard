@@ -40,6 +40,23 @@ def backoff(attempt: int, jitter: float) -> timedelta:
     return timedelta(seconds=seconds * (1 + 0.25 * jitter))
 
 
+def runs_in_flight(db: Session, now: datetime) -> set[int]:
+    """The run rows of work that is going on right now. A run row is opened as failed, so
+    that a crash leaves a true record. Until the work ends the row is not a failure: its
+    job is still held by a worker whose lease has not run out."""
+    rows = db.execute(
+        text(
+            """
+            SELECT r.id FROM app.job_runs r JOIN app.jobs j ON j.id = r.job_id
+            WHERE j.status = 'running' AND j.lease_until > :now
+              AND r.attempt = j.attempts AND r.status = 'failed' AND r.ended_at = r.started_at
+            """
+        ),
+        {"now": now},
+    )
+    return {row.id for row in rows}
+
+
 def enqueue(
     db: Session,
     *,
