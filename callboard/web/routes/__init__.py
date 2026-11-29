@@ -8,6 +8,7 @@ from callboard.web.routes import (
     health,
     incidents,
     reports,
+    statement_job,
     systems,
     triage,
     webhooks,
@@ -22,5 +23,6 @@ routers: list[APIRouter] = [
     incidents.router,
     reports.router,
     triage.router,
+    statement_job.router,
     systems.router,
 ]
