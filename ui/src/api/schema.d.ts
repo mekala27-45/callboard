@@ -198,6 +198,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exports/morning-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Morning Report File
+         * @description The file the legacy script used to write, as the new job last wrote it.
+         */
+        get: operations["morning_report_file_api_exports_morning_report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exports/portfolio": {
         parameters: {
             query?: never;
@@ -356,6 +376,23 @@ export interface paths {
         };
         /** Portfolio */
         get: operations["portfolio_api_portfolio_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/morning": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Morning Report */
+        get: operations["morning_report_api_reports_morning_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1597,6 +1634,22 @@ export interface components {
             /** Source */
             source: string;
         };
+        /** MorningReport */
+        MorningReport: {
+            /** Creators */
+            creators: number;
+            /** Day */
+            day: string | null;
+            /**
+             * Old Shape Until
+             * Format: date
+             */
+            old_shape_until: string;
+            /** Total Cents */
+            total_cents: number;
+            /** Written At */
+            written_at: string | null;
+        };
         /** MoveIn */
         MoveIn: {
             /** Follow Up Due */
@@ -2833,6 +2886,51 @@ export interface operations {
             };
         };
     };
+    morning_report_file_api_exports_morning_report_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Some fields need another look. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Refused, with a code and a message. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Failed on our side. Quote the request id. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     export_portfolio_api_exports_portfolio_get: {
         parameters: {
             query?: {
@@ -3312,6 +3410,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Portfolio"];
+                };
+            };
+            /** @description Some fields need another look. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Refused, with a code and a message. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Failed on our side. Quote the request id. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    morning_report_api_reports_morning_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MorningReport"];
                 };
             };
             /** @description Some fields need another look. */

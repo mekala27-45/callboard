@@ -783,3 +783,20 @@ class Approval(Base):
     # The hash of the note as it was read. An approval is for that note and no other.
     note_hash: Mapped[str] = mapped_column(Text)
     evidence_shown: Mapped[list[Any]] = mapped_column(JSONB)
+
+
+class LegacySale(Base):
+    """A row of the SQLite file the legacy morning report kept, moved here as it was."""
+
+    __tablename__ = "legacy_sales"
+
+    legacy_rowid: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    event_id: Mapped[str] = mapped_column(Text)
+    creator_ref: Mapped[str] = mapped_column(Text)
+    kind: Mapped[str] = mapped_column(Text)
+    gross_cents: Mapped[int] = mapped_column(BigInteger)
+    fee_cents: Mapped[int] = mapped_column(BigInteger)
+    net_cents: Mapped[int] = mapped_column(BigInteger)
+    # The day the old script filed it under: the local day of the machine it ran on.
+    legacy_day: Mapped[date] = mapped_column(Date, index=True)
+    loaded_at: Mapped[str] = mapped_column(Text)

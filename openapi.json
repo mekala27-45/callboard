@@ -2135,6 +2135,55 @@
         "title": "MonitorReport",
         "type": "object"
       },
+      "MorningReport": {
+        "properties": {
+          "creators": {
+            "title": "Creators",
+            "type": "integer"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "old_shape_until": {
+            "format": "date",
+            "title": "Old Shape Until",
+            "type": "string"
+          },
+          "total_cents": {
+            "title": "Total Cents",
+            "type": "integer"
+          },
+          "written_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Written At"
+          }
+        },
+        "required": [
+          "day",
+          "written_at",
+          "creators",
+          "total_cents",
+          "old_shape_until"
+        ],
+        "title": "MorningReport",
+        "type": "object"
+      },
       "MoveIn": {
         "properties": {
           "follow_up_due": {
@@ -4811,6 +4860,51 @@
         ]
       }
     },
+    "/api/exports/morning-report": {
+      "get": {
+        "description": "The file the legacy script used to write, as the new job last wrote it.",
+        "operationId": "morning_report_file_api_exports_morning_report_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Some fields need another look."
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Refused, with a code and a message."
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Failed on our side. Quote the request id."
+          }
+        },
+        "summary": "Morning Report File",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
     "/api/exports/portfolio": {
       "get": {
         "description": "The roll up the portfolio page shows, as a file that carries its own provenance.\n\nXLSX holds both sheets. CSV holds one sheet per download, so the provenance of a CSV is\na second file, asked for with sheet=provenance.",
@@ -5639,6 +5733,57 @@
         "summary": "Portfolio",
         "tags": [
           "board"
+        ]
+      }
+    },
+    "/api/reports/morning": {
+      "get": {
+        "operationId": "morning_report_api_reports_morning_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MorningReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Some fields need another look."
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Refused, with a code and a message."
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Failed on our side. Quote the request id."
+          }
+        },
+        "summary": "Morning Report",
+        "tags": [
+          "reports"
         ]
       }
     },

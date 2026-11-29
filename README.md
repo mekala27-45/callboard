@@ -70,7 +70,7 @@ One container runs three processes: the web service, a worker with a job queue i
 - Every access decision is made by the service, from the session. A creator outside the scope of a role answers 404.
 - A model writes the first note on an alert, when a key is set and the budget of 50 cents a day is not used up. It sees identifiers, numbers and states, and no name, email or handle. Plain code checks every fact of the note against the database and takes out what does not hold. Without a key the same note is written from the rules, and the note says so.
 
-`docs/environments.md` has the settings, the deploy path and what to do when a secret changes. `docs/decisions/` has one short record for each choice that was not obvious. `docs/runbooks/` has one page per alert rule.
+`docs/migration.md` tells how a script that one person ran by hand became a job of this pipeline, with the numbers of ninety days run through both. `docs/environments.md` has the settings, the deploy path and what to do when a secret changes. `docs/decisions/` has one short record for each choice that was not obvious. `docs/runbooks/` has one page per alert rule.
 
 ## How it was built
 
@@ -161,7 +161,6 @@ Version 0.1.0 is the first of two phases. The second is being built, and `BUILD_
 - Warnings for an account that is running out of prepared content.
 - The Google backend of the sheet sync. The sync, the read back and the alert work against a workbook file, and the Reports page says that this is what the deployment keeps.
 - The weekly readout per creator. The model is used for one thing, the first note on an alert.
-- The migration from the legacy script.
 - The statement job that downloads through a browser. The portal change fault is accepted by the simulator and has nothing to move until that portal exists.
 - The rollback drill, the backup and restore drill, and row level security in the database.
 - Runbooks for a lost database, a host that is down, a bad deploy, a leaked secret and a model outage. The twelve alert rules that exist each have theirs.

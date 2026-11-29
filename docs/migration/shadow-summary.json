@@ -1,0 +1,29 @@
+{
+  "machine_zone": "America/Los_Angeles",
+  "first_day": "2026-08-30",
+  "last_day": "2026-11-27",
+  "days": 90,
+  "days_that_differ": 90,
+  "statement_rows": 32878,
+  "legacy_total_cents": 54359795,
+  "new_total_cents": 55163305,
+  "difference_cents": -803510,
+  "day_boundary": {
+    "days": 90,
+    "cents": -1117136
+  },
+  "float_truncation": {
+    "days": 53,
+    "cents": -53,
+    "creator_lines": 1905,
+    "creator_lines_a_cent_low": 157
+  },
+  "refunds_not_taken_off": {
+    "days": 83,
+    "cents": 313679
+  },
+  "unexplained": {
+    "days": 0,
+    "cents": 0
+  }
+}
