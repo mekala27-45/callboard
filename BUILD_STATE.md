@@ -16,7 +16,7 @@ could not push a tag, so it is one command for the owner:
 git tag -a v0.1.0 9e667dc -m "v0.1.0: the first phase" && git push origin v0.1.0
 ```
 
-Phase 2 is under way. Steps 11 to 14 are done.
+Phase 2 is under way. Steps 11 to 14 and 16 are done. Step 15, the readout agent, is cut.
 
 ## Steps
 
@@ -38,9 +38,9 @@ Phase 2
 12  reports, exports with provenance, sheet sync with file adapter       done
 13  model provider, budget, redaction, rule based floor                  done
 14  triage agent, verifier, approvals, follow up check                   done
-15  readout agent with the claim renderer                                next
-16  legacy stand in, characterization tests, shadow run, cutover
-17  browser automation statement job; drills page; serverless front door
+15  readout agent with the claim renderer                                cut, by the cut order
+16  legacy stand in, characterization tests, shadow run, cutover         done
+17  browser automation statement job; drills page; serverless front door next
 18  rollback drill, backup and restore drill, second lock
 19  documents, coverage map, handoff test, five owner issues; tag v1.0.0
 ```
