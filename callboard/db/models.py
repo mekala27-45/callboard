@@ -800,3 +800,21 @@ class LegacySale(Base):
     # The day the old script filed it under: the local day of the machine it ran on.
     legacy_day: Mapped[date] = mapped_column(Date, index=True)
     loaded_at: Mapped[str] = mapped_column(Text)
+
+
+class DrillCompletion(Base):
+    """A drill that someone did, or that a workflow ran. `person_id` is empty for a workflow."""
+
+    __tablename__ = "drill_completions"
+    __table_args__ = (
+        CheckConstraint("minutes BETWEEN 1 AND 1440", name="minutes"),
+        CheckConstraint("char_length(btrim(note)) >= 10", name="note_says_something"),
+    )
+
+    id: Mapped[Id]
+    drill: Mapped[str] = mapped_column(Text, index=True)
+    person_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app.people.id"))
+    completed_at: Mapped[datetime]
+    minutes: Mapped[int] = mapped_column(Integer)
+    passed: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+    note: Mapped[str] = mapped_column(Text)
