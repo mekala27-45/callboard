@@ -6,9 +6,11 @@ from typing import Any
 import pytest
 
 from callboard.ai import redact
+from callboard.ai.evidence import _error_class
 from callboard.ai.pricing import cost_cents
 from callboard.ai.provider import key_is_real, outgoing_text
 from callboard.domain.triage import ActionKind, Fact, Quote, action_problem, judge
+from callboard.queue.worker import readable
 
 STORED = {
     "integration:youtube.state": "needs_reconnect",
@@ -196,3 +198,33 @@ def test_the_scan_reads_what_we_wrote_and_leaves_out_what_the_model_said() -> No
     assert "Alert 4 has opened." in text and "read_alert" in text
     assert signature not in text and "t" * 40 not in text
     assert redact.findings(text, []) == []
+
+
+@pytest.mark.parametrize(
+    ("stored", "kind", "shown"),
+    [
+        (
+            "GiveUp: YouTube refused the stored credentials.",
+            "GiveUp",
+            "YouTube refused the stored credentials.",
+        ),
+        (
+            # The sentence has a colon of its own. The kind is still the first word.
+            "GiveUp: YouTube: the stored credentials cannot be opened.",
+            "GiveUp",
+            "YouTube: the stored credentials cannot be opened.",
+        ),
+        (
+            "OperationalError: connection refused",
+            "OperationalError",
+            "OperationalError: connection refused",
+        ),
+        ("The run did not finish.", "other", "The run did not finish."),
+        (None, "none", None),
+    ],
+)
+def test_a_stored_error_gives_the_model_its_kind_and_people_its_sentence(
+    stored: str | None, kind: str, shown: str | None
+) -> None:
+    assert _error_class(stored) == kind
+    assert readable(stored) == shown

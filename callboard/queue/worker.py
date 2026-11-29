@@ -48,6 +48,14 @@ class GiveUp(Exception):
     ends, so the same error is not retried five times."""
 
 
+def readable(error: str | None) -> str | None:
+    """A stored error as a page shows it. A job that gave up left a sentence of ours, and
+    the name of its kind in front of it tells a reader nothing. Any other error keeps its
+    name, because the kind of an unexpected error is the first thing to know about it."""
+    prefix = f"{GiveUp.__name__}: "
+    return error[len(prefix) :] if error and error.startswith(prefix) else error
+
+
 @dataclass
 class Run:
     """What a handler gets: the context, a session, the job and a place to count its work."""
@@ -144,10 +152,11 @@ class Worker:
             except Exception as exc:
                 db.rollback()
                 final = isinstance(exc, GiveUp)
-                # A job that gives up says why in a sentence of ours. Anything else is
-                # unexpected, and the kind of error is the first thing to know about it.
-                said = str(exc) if final else f"{type(exc).__name__}: {exc}"
-                status, error = RunStatus.FAILED, said[:500]
+                # The first word of a stored error is always the name of its kind. The
+                # evidence the model is given reads the kind from there, and so does a
+                # person who searches the run log. What people see on a page is another
+                # matter: `readable` below takes the name off a sentence of ours.
+                status, error = RunStatus.FAILED, f"{type(exc).__name__}: {exc}"[:500]
         ended = self.ctx.clock.now()
         with self.ctx.sessions.begin() as db:
             outcome = JobStatus.DONE
