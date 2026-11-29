@@ -6,8 +6,8 @@ Updated at the end of every step. A new session starts here.
 
 Phase 1 is built and live at https://callboard-8m5k.onrender.com on Render, with its
 database on Supabase. The first deploy failed and the second went through, on 28 November
-2026. The smoke test passed against the live address at 23:22 UTC on that day, with commit
-12d8814 live.
+2026. `docs/incidents/` has the note. The smoke test passed against the live address at
+23:22 UTC on that day, with commit 12d8814 live.
 
 The tag v0.1.0 belongs on commit 9e667dc, the merge of pull request 7. The build workspace
 could not push a tag, so it is one command for the owner:
