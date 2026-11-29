@@ -99,6 +99,8 @@ Three things follow from step 4, where two releases run side by side for a minut
 
 To roll back, revert the merge on `main`. The revert is a commit like any other and deploys the same way. Render can also redeploy an earlier build from its dashboard, which is faster and skips CI, so use it only when the site is down.
 
+One thing goes around step 2. Saving a value in the settings of the host starts a deploy of the newest commit on `main` at once, whether its checks have finished or not. That was seen on 28 November: a key was saved four minutes after a merge, and the merge was live before its checks were done. The tree had passed every check on its pull request, so nothing went wrong. Do not save a setting while a merge is still in the checks, unless that is what you want.
+
 ## If a secret has to change
 
 - `WEBHOOK_SECRET`: change it in the host settings and redeploy. Both sides read the same value, and a delivery is signed when it is sent, so nothing else is needed.

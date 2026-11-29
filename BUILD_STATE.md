@@ -4,19 +4,22 @@ Updated at the end of every step. A new session starts here.
 
 ## Where the build stands
 
-Phase 1 is built and live at https://callboard-8m5k.onrender.com on Render, with its
-database on Supabase. The first deploy failed and the second went through, on 28 November
-2026. `docs/incidents/` has the note. The smoke test passed against the live address at
-23:22 UTC on that day, with commit 12d8814 live.
+Both phases are built and live at https://callboard-8m5k.onrender.com on Render, with the
+database on Supabase. Version 1.0.0.
 
-The tag v0.1.0 belongs on commit 9e667dc, the merge of pull request 7. The build workspace
-could not push a tag, so it is one command for the owner:
+Two tags wait for the owner, because the build workspace could not push a tag. `v0.1.0`
+belongs on commit 9e667dc, the merge of pull request 7. `v1.0.0` belongs on the commit
+that main is at when the last pull request of step 19 has been merged.
 
 ```
-git tag -a v0.1.0 9e667dc -m "v0.1.0: the first phase" && git push origin v0.1.0
+git fetch origin
+git tag -a v0.1.0 9e667dc -m v0.1.0
+git tag -a v1.0.0 origin/main -m v1.0.0
+git push origin v0.1.0 v1.0.0
 ```
 
-Phase 2 is under way. Steps 11 to 14 and 16 are done. Step 15, the readout agent, is cut.
+Five issues labeled `owner` are open. They are for the owner to do by hand, without the
+assistant. Do not solve them in a session.
 
 ## Steps
 
@@ -40,9 +43,9 @@ Phase 2
 14  triage agent, verifier, approvals, follow up check                   done
 15  readout agent with the claim renderer                                cut, by the cut order
 16  legacy stand in, characterization tests, shadow run, cutover         done
-17  browser automation statement job; drills page; serverless front door next
-18  rollback drill, backup and restore drill, second lock
-19  documents, coverage map, handoff test, five owner issues; tag v1.0.0
+17  browser automation statement job; drills page; serverless front door done, the front door is cut
+18  rollback drill, backup and restore drill, second lock                done, the second lock is cut
+19  documents, coverage map, handoff test, five owner issues; tag v1.0.0 done, the tag waits for the owner
 ```
 
 ## After a deploy
@@ -88,9 +91,16 @@ Phase 2
 - A model key that is not a real key counts as no key: the word none on the host means the
   rules write every note. The log line is `ai.floor` with the reason.
 - No test calls the model. `tests/integration/test_triage.py` replays written answers. The
-  first call with a real key happens on the live system. If the provider refuses the shape
-  of the request, the ledger on the Reports page shows `request_refused` and the notes come
-  from the rules. The request is built in `callboard/ai/provider.py`.
+  first call with a real key was made on the live system on 28 November. The provider
+  accepted the request, and the answer was cut off at its length limit. `docs/incidents/`
+  has the note. A real answer with its token counts is still not among the recorded ones.
+- The scheduled workflows of the code host are best effort. The first scheduled run of the
+  monitor came five hours after the workflow reached main. Start a workflow by hand when
+  its result is needed now: `gh workflow run monitor.yml`.
+- Saving a setting on the host deploys the newest commit of main at once, without waiting
+  for the checks.
+- The backup and the restore need client tools of the major version of the server. The
+  live database is Postgres 17. CI and the workspace run 16.
 - The seed runs once. A schedule or an alert rule added later reaches a database that is
   already seeded through `sync_catalog`, which boot calls on every start.
 - The sheet is a workbook at `SHEET_FILE`. On the host that path is on the disk of the

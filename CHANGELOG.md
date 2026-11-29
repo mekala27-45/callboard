@@ -33,11 +33,18 @@ The second phase. Everything in it is on the live site.
 
 The list is at the end of the README. The largest items: the weekly readout per creator, row level security in the database, the Google backend of the sheet sync, and the serverless front door for webhooks.
 
+**Found on the way and fixed in this version**
+
+- The first note the model wrote on the live site was cut off at its length limit and was still shown as a note. A cut off answer is now refused, the rules write the note, and the note says why.
+- The agency sheet could be read back while it was being written. The two jobs now run one at a time.
+- A run that was still going on was shown as failed. It says running now.
+- A note still offered Approve after its alert had resolved.
+- A backup made with newer client tools than the server could not have been read back. The scripts insist on tools of the server version.
+
 **Known problems**
 
-- The scheduled workflows of the code host had not fired by the time of this release. The outside monitor was started by hand. `docs/incidents/` has the note.
-- No call to the model with a real key has been made. Until one is, the model path is tested with written answers only.
-- The backup and the restore have run against a local database only. They need two repository secrets.
+- The scheduled workflows of the code host are best effort. On the first day the first scheduled run of the outside monitor came five hours after the workflow reached main, and later slots were skipped. The console opens an alert when the monitor has been silent for 45 minutes. `docs/incidents/` has the note.
+- Nothing was measured under load.
 
 ## 0.1.0, 28 November 2026
 

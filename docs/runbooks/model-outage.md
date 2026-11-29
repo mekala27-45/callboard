@@ -15,6 +15,7 @@ Reports page, the section named The model. The column Ended says what happened t
 - Key refused: the key was deleted, has expired, or the account has no credit.
 - Request refused: the provider does not accept the shape of the request. That is ours to fix.
 - Unreadable answer: the provider answered with something that is not the agreed shape. Ours to look at if it repeats.
+- Cut off: the answer ran into the limit on its length. The call was paid for, the rules wrote the note, and the note says so. If it repeats, the room for an answer is too small. It is `ANSWER_ROOM` in `callboard/ai/provider.py`.
 - Redaction refused: a request still held something the model must not see, and was not sent. That is ours to fix, and it is the guard working.
 
 ## Fix
