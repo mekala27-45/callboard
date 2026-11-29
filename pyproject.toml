@@ -1,6 +1,6 @@
 [project]
 name = "callboard"
-version = "0.1.0"
+version = "1.0.0"
 description = "Daily operations board for a fictional creator agency. A number is either verified against its source, or it says that it is not."
 readme = "README.md"
 requires-python = ">=3.12"
