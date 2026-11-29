@@ -163,5 +163,5 @@ def test_the_request_holds_the_model_and_nothing_about_the_key(ctx: Context) -> 
             return Reply(content=[], stop_reason="end_turn", input_tokens=1, output_tokens=1)
 
     call(Model(ctx, Keeps(), names=list), ctx)
-    assert sent[0]["model"] == "claude-haiku-5-5" and sent[0]["max_tokens"] == 1200
+    assert sent[0]["model"] == "claude-haiku-5-5" and sent[0]["max_tokens"] == 3000
     assert "sk-ant" not in json.dumps(sent)

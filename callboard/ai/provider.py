@@ -46,6 +46,11 @@ MODEL_FAILED = "model_failed"
 REDACTION_REFUSED = "redaction_refused"
 STEPS_EXHAUSTED = "steps_exhausted"
 BAD_NOTE = "bad_note"
+CUT_OFF = "cut_off"
+
+# Room for one answer, in tokens. A whole note with eight facts and their evidence needs
+# about 2500. The first note written on the live site was cut off at a limit of 1200.
+ANSWER_ROOM = 3000
 
 
 class Unavailable(Exception):
@@ -192,7 +197,7 @@ class Model:
         system: str,
         messages: list[dict[str, Any]],
         tools: list[dict[str, Any]],
-        max_tokens: int = 1200,
+        max_tokens: int = ANSWER_ROOM,
     ) -> Reply:
         now = self.ctx.clock.now()
         self.ensure_available(db, now)
@@ -229,6 +234,13 @@ class Model:
                 )
                 raise Unavailable(MODEL_FAILED) from None
         elapsed = int((time.monotonic() - started) * 1000)
+        if reply.stop_reason == "max_tokens":
+            # The answer ran into the limit on its length. What arrived is a part of an
+            # answer, and a part of a note can look whole: facts in place, cause, risk and
+            # action missing. It was paid for, so it goes into the ledger with its cost.
+            event(logger, "ai.answer_cut_off", logging.WARNING, subject=subject, step=step)
+            self._ledger(now, purpose, subject, step, "failed", CUT_OFF, attempts, reply, elapsed)
+            raise Unavailable(CUT_OFF)
         self._ledger(now, purpose, subject, step, "ok", None, attempts, reply, elapsed)
         return reply
 

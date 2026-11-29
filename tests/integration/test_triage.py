@@ -194,6 +194,67 @@ def test_a_wrong_number_is_taken_out_and_the_note_is_marked_for_review(stack: St
     assert "99" not in json.dumps(note["facts"])
 
 
+def test_an_answer_cut_off_at_its_length_limit_is_no_note_and_the_rules_write_it(
+    stack: Stack,
+) -> None:
+    """Seen on the first call with a real key. The note ran into the limit on its length and
+    arrived with its facts and nothing after them: no cause, no risk, no action. It was
+    shown as a note from the model."""
+    alert = break_youtube(stack)
+    whole = good_note(stack, alert["id"]).content[0]["input"]
+    cut = Reply(
+        content=[
+            {
+                "type": "tool_use",
+                "id": "toolu_submit_note",
+                "name": "submit_note",
+                "input": {"facts": whole["facts"]},  # everything after the facts is lost
+            }
+        ],
+        stop_reason="max_tokens",
+        input_tokens=3185,
+        output_tokens=1200,
+    )
+    transport = Recorded(use("read_alert"), cut)
+    note = write_again(stack, alert["id"], transport)
+    assert note["written_by"] == "rules" and note["status"] == "ready"
+    assert note["written_by_words"] == (
+        "Written from the rules, because the answer of the model was cut off before the note "
+        "was complete."
+    )
+    assert (note["action"], note["action_target"]) == (
+        "ask_owner_to_reconnect",
+        "integration:youtube",
+    )
+    assert note["likely_cause"] and note["risk"] and note["unknowns"]
+    # The answer that was cut off was still paid for. The ledger has it, with how it ended.
+    last, first = stack.console.get("/api/ai/usage").json()["recent"][:2]
+    assert (first["step"], first["outcome"], first["error"]) == (1, "ok", None)
+    assert (last["step"], last["outcome"], last["error"]) == (2, "failed", "cut_off")
+    assert last["output_tokens"] == 1200 and Decimal(last["cost_cents"]) > 0
+
+
+@pytest.mark.parametrize("lost", ["unknowns", "likely_cause", "risk", "action"])
+def test_a_note_without_one_of_its_required_parts_is_no_note(stack: Stack, lost: str) -> None:
+    alert = break_youtube(stack)
+    fields = dict(good_note(stack, alert["id"]).content[0]["input"])
+    del fields[lost]
+    note = write_again(stack, alert["id"], Recorded(use("submit_note", **fields)))
+    assert note["written_by"] == "rules"
+    assert note["written_by_words"] == (
+        "Written from the rules, because the model handed in a note that could not be read."
+    )
+
+
+def test_a_note_with_no_fact_or_an_empty_cause_is_no_note(stack: Stack) -> None:
+    alert = break_youtube(stack)
+    changes: list[dict[str, Any]] = [{"facts": []}, {"likely_cause": "  "}, {"risk": ""}]
+    for change in changes:
+        note = write_again(stack, alert["id"], Recorded(good_note(stack, alert["id"], **change)))
+        assert note["written_by"] == "rules", change
+        assert "could not be read" in note["written_by_words"], change
+
+
 @pytest.mark.parametrize(
     ("action", "target"),
     [
