@@ -208,7 +208,15 @@ class Reading:
         return line
 
     def read_alert(self, _args: dict[str, Any]) -> dict[str, Any]:
-        return {"evidence": self._show(read(self.db, "alert", str(self.alert_id)))}
+        alert = self.db.get(m.Alert, self.alert_id)
+        return {
+            "evidence": self._show(read(self.db, "alert", str(self.alert_id))),
+            # The title is a sentence of ours, but a part of it can come from outside: the
+            # step a job reported, the name of a schedule. So it is a line and no evidence.
+            # For an alert whose cause is not in the queue, like a failed statement job, it
+            # is the only place where the model can read what happened.
+            "title_line": self._line(alert.title if alert else None),
+        }
 
     def integration_state(self, args: dict[str, Any]) -> dict[str, Any]:
         kind = str(args.get("kind", ""))

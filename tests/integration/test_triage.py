@@ -598,3 +598,37 @@ def test_a_run_that_gave_up_keeps_its_kind_for_the_evidence_and_shows_people_its
     assert shown["error"] == "YouTube refused the stored credentials."
     overview = stack.console.get("/api/systems").json()["runs"]
     assert "GiveUp" not in json.dumps([row["error"] for row in overview])
+
+
+def test_the_model_is_given_the_title_of_the_alert_as_a_line_and_cannot_cite_it(
+    stack: Stack,
+) -> None:
+    """The portal drill on the live system: the statement job failed at the step sign in, and
+    the note could not say so. The step stands in the title of the alert and nowhere else the
+    model can read. The title goes to the model as a line. A line is no evidence, so a fact
+    that leans on it is taken out."""
+    alert = break_youtube(stack)
+    leaning = [
+        {
+            "text": "The rule integration_reconnect opened it.",
+            "evidence": [{"ref": f"alert:{alert['id']}.rule", "value": "integration_reconnect"}],
+        },
+        {
+            "text": "YouTube needs to be reconnected.",
+            "evidence": [{"ref": "title_line", "value": "YouTube needs to be reconnected"}],
+        },
+    ]
+    model = Recorded(use("read_alert"), lambda _b: good_note(stack, alert["id"], facts=leaning))
+    note = write_again(stack, alert["id"], model)
+    answer = json.loads(model.bodies[1]["messages"][-1]["content"][0]["content"])
+    assert answer["title_line"] == "YouTube needs to be reconnected"
+    assert sorted(ref.rsplit(".", 1)[1] for ref in answer["evidence"]) == [
+        "opened_at",
+        "rule",
+        "severity",
+        "state",
+        "subject",
+    ]
+    assert "title_line" in model.bodies[0]["system"]
+    assert [fact["text"] for fact in note["facts"]] == ["The rule integration_reconnect opened it."]
+    assert note["removed"] == ["It cites something that is not a reference. It cited: title_line."]
