@@ -42,7 +42,7 @@ Both scripts now ask the server for its major version and insist on client tools
 
 ## Against the live database, 20:16 and 20:23 Eastern
 
-The owner added the two repository secrets at 20:16. Both workflows were then started by hand, because their schedules had not come round yet.
+By 20:16 the owner had added the two repository secrets. Both workflows were then started by hand, because their schedules had not come round yet.
 
 | | Backup | Restore |
 | --- | --- | --- |
@@ -58,6 +58,6 @@ The restore posted its result to the console, and the Drills page shows it under
 
 What this run adds to the first one:
 
-- The live database is Postgres 17. CI and the workspace run 16. The rule that the tools follow the server was written an hour earlier, after the red build. Without it this backup would have been made with whatever the runner happened to carry.
+- The live database is Postgres 17. CI and the workspace run 16. The workflow asks the server for its version and installs the client tools of that version, and here that mattered for the first time. Since the red build the two scripts check the same thing themselves, so a run by hand on another machine cannot get it wrong.
 - The snapshot works through the session pooler of the database host. That was not known before the run.
 - The restore went into a server on the runner, never near the live database. The path from a restored database to a running service has still not been walked. `docs/runbooks/database-lost.md` says so under Not tested.
