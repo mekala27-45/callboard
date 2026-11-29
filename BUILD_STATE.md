@@ -16,7 +16,7 @@ could not push a tag, so it is one command for the owner:
 git tag -a v0.1.0 9e667dc -m "v0.1.0: the first phase" && git push origin v0.1.0
 ```
 
-Phase 2 is under way. Steps 11 and 12 are done.
+Phase 2 is under way. Steps 11 to 14 are done.
 
 ## Steps
 
@@ -36,9 +36,9 @@ Phase 1
 Phase 2
 11  accounts and coverage, health incidents, forms, search, filters      done
 12  reports, exports with provenance, sheet sync with file adapter       done
-13  model provider, budget, redaction, rule based floor                  next
-14  triage agent, verifier, approvals, follow up check
-15  readout agent with the claim renderer
+13  model provider, budget, redaction, rule based floor                  done
+14  triage agent, verifier, approvals, follow up check                   done
+15  readout agent with the claim renderer                                next
 16  legacy stand in, characterization tests, shadow run, cutover
 17  browser automation statement job; drills page; serverless front door
 18  rollback drill, backup and restore drill, second lock
@@ -81,8 +81,12 @@ Phase 2
   in about 40 ms, the first load of history in about eight minutes.
 - The portal change fault is accepted by the simulator and moves nothing yet. The statement
   portal of step 17 gives it something to move.
-- For step 13: a model key that is not a real key counts as no key. Fall back to the rules
-  and say so in the log.
+- A model key that is not a real key counts as no key: the word none on the host means the
+  rules write every note. The log line is `ai.floor` with the reason.
+- No test calls the model. `tests/integration/test_triage.py` replays written answers. The
+  first call with a real key happens on the live system. If the provider refuses the shape
+  of the request, the ledger on the Reports page shows `request_refused` and the notes come
+  from the rules. The request is built in `callboard/ai/provider.py`.
 - The seed runs once. A schedule or an alert rule added later reaches a database that is
   already seeded through `sync_catalog`, which boot calls on every start.
 - The sheet is a workbook at `SHEET_FILE`. On the host that path is on the disk of the

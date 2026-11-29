@@ -8,6 +8,7 @@ break per subject.
 from __future__ import annotations
 
 from datetime import date, datetime
+from decimal import Decimal
 from enum import StrEnum
 from typing import Annotated, Any
 
@@ -22,6 +23,7 @@ from sqlalchemy import (
     Index,
     Integer,
     MetaData,
+    Numeric,
     SmallInteger,
     Text,
     UniqueConstraint,
@@ -32,6 +34,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from callboard.domain import health as h
 from callboard.domain import terms as t
+from callboard.domain import triage as tr
 
 SCHEMA = "app"
 NAMING = {
@@ -706,3 +709,77 @@ class SystemState(Base):
     key: Mapped[str] = mapped_column(Text, primary_key=True)
     value: Mapped[dict[str, Any]] = mapped_column(JSONB)
     updated_at: Mapped[datetime]
+
+
+class ModelCall(Base):
+    """The ledger of calls to the model: what was asked for, how it ended, what it cost."""
+
+    __tablename__ = "model_calls"
+    __table_args__ = (Index("ix_model_calls_at", "at"),)
+
+    id: Mapped[Id]
+    at: Mapped[datetime]
+    purpose: Mapped[str] = mapped_column(Text)
+    subject: Mapped[str] = mapped_column(Text)
+    model: Mapped[str] = mapped_column(Text)
+    step: Mapped[int] = mapped_column(Integer)
+    outcome: Mapped[str] = mapped_column(Text)
+    # Our own word for what went wrong. The text of the provider is never stored.
+    error: Mapped[str | None] = mapped_column(Text)
+    attempts: Mapped[int] = mapped_column(Integer, server_default=text("1"))
+    input_tokens: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    output_tokens: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    cost_cents: Mapped[Decimal] = mapped_column(Numeric(12, 6), server_default=text("0"))
+    duration_ms: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    correlation_id: Mapped[str | None] = mapped_column(Text)
+
+
+class TriageNote(Base):
+    """One note per alert: what is confirmed, what is not known, and one proposed action."""
+
+    __tablename__ = "triage_notes"
+    __table_args__ = (
+        one_of("written_by", tr.WrittenBy, "written_by"),
+        one_of("status", tr.NoteStatus, "status"),
+        one_of("action", tr.ActionKind, "action"),
+        one_of("action_state", tr.ActionState, "action_state"),
+        CheckConstraint(
+            f"outcome IS NULL OR outcome IN ({t.sql_list(tr.Outcome)})", name="outcome"
+        ),
+    )
+
+    id: Mapped[Id]
+    alert_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("app.alerts.id"), unique=True)
+    created_at: Mapped[datetime]
+    written_by: Mapped[str] = mapped_column(Text)
+    # Why the rules wrote it, when they did: no key, over budget, the model failed.
+    floor_reason: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    note: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    note_hash: Mapped[str] = mapped_column(Text)
+    facts_removed: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    flags: Mapped[list[Any]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    steps: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    action: Mapped[str] = mapped_column(Text)
+    action_target: Mapped[str | None] = mapped_column(Text)
+    action_state: Mapped[str] = mapped_column(Text)
+    action_result: Mapped[str | None] = mapped_column(Text)
+    outcome: Mapped[str | None] = mapped_column(Text)
+    outcome_detail: Mapped[str | None] = mapped_column(Text)
+    outcome_at: Mapped[datetime | None]
+
+
+class Approval(Base):
+    """A person's answer to a proposed action: who, when, what they were shown."""
+
+    __tablename__ = "approvals"
+    __table_args__ = (one_of("decision", tr.Decision, "decision"),)
+
+    id: Mapped[Id]
+    note_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("app.triage_notes.id"), unique=True)
+    decision: Mapped[str] = mapped_column(Text)
+    decided_by: Mapped[PersonRef]
+    decided_at: Mapped[datetime]
+    # The hash of the note as it was read. An approval is for that note and no other.
+    note_hash: Mapped[str] = mapped_column(Text)
+    evidence_shown: Mapped[list[Any]] = mapped_column(JSONB)

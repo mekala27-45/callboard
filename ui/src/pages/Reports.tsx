@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 
 import { api } from "../api/client";
-import type { Done, Reliability, Scorecards, SheetState } from "../api/types";
+import type { Done, ModelUsage, Reliability, Scorecards, SheetState } from "../api/types";
 import { can, useMeta, useSession } from "../app/session";
 import {
   addDays,
@@ -76,7 +76,90 @@ export function ReportsPage() {
       <Scorecard />
       <Sheet canRun={can(session.data, "run_job")} canExport={can(session.data, "export")} />
       {can(session.data, "view_systems") && <ReliabilitySummary />}
+      {can(session.data, "view_systems") && <ModelUse />}
     </>
+  );
+}
+
+function ModelUse() {
+  const usage = useQuery({
+    queryKey: ["ai", "usage"],
+    queryFn: () => api.get<ModelUsage>("/api/ai/usage"),
+    refetchInterval: 60_000,
+  });
+  const data = usage.data;
+  return (
+    <section aria-labelledby="model">
+      <h2 id="model">The model</h2>
+      <p className="section__note muted">
+        A model writes the first note on an alert. It only reads, and what it writes is checked
+        by code. Every call is counted here against a budget for the day. At the budget, and
+        without a key, the notes are written from the rules.
+      </p>
+      {usage.isPending && <Loading what="the model ledger" />}
+      {usage.isError && <ErrorNote error={usage.error} doing="load the model ledger" />}
+      {data && (
+        <>
+          <dl className="sheet">
+            <dt className="muted">Model</dt>
+            <dd className="mono">{data.model}</dd>
+            <dt className="muted">Key</dt>
+            <dd>
+              {data.key_set
+                ? "Set on this deployment."
+                : "Not set on this deployment. Every note is written from the rules."}
+            </dd>
+            <dt className="muted">Today</dt>
+            <dd>
+              <span className="mono">{data.spent_cents}</span> of{" "}
+              <span className="mono">{data.budget_cents}</span> cents, {data.percent} percent,
+              in {data.calls_today} {data.calls_today === 1 ? "call" : "calls"}
+            </dd>
+            <dt className="muted">Notes today</dt>
+            <dd>
+              {data.notes_by_model} by the model, {data.notes_by_rules} from the rules
+            </dd>
+          </dl>
+          {data.recent.length > 0 && (
+            <TableWrap label="The newest calls to the model">
+              <table className="table">
+                <caption className="sr-only">The newest calls to the model</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">When</th>
+                    <th scope="col">For</th>
+                    <th scope="col">Step</th>
+                    <th scope="col">Ended</th>
+                    <th scope="col" className="num">
+                      Tokens in
+                    </th>
+                    <th scope="col" className="num">
+                      Tokens out
+                    </th>
+                    <th scope="col" className="num">
+                      Cents
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.recent.map((call) => (
+                    <tr key={`${call.at}-${call.subject}-${call.step}-${call.outcome}`}>
+                      <th scope="row">{formatTime(call.at)}</th>
+                      <td className="mono">{call.subject}</td>
+                      <td className="mono">{call.step}</td>
+                      <td>{call.error === null ? label(call.outcome) : label(call.error)}</td>
+                      <td className="num mono">{call.input_tokens.toLocaleString("en-US")}</td>
+                      <td className="num mono">{call.output_tokens.toLocaleString("en-US")}</td>
+                      <td className="num mono">{call.cost_cents}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableWrap>
+          )}
+        </>
+      )}
+    </section>
   );
 }
 

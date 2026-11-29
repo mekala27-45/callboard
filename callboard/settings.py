@@ -30,6 +30,7 @@ class Settings:
     alert_webhook_url: str | None = None
     static_dir: str | None = None
     sheet_file: str = "/tmp/callboard/agency-sheet.xlsx"
+    model_daily_budget_cents: int = 50
 
     @property
     def upstream_base_url(self) -> str:
@@ -116,4 +117,5 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         alert_webhook_url=env.get("ALERT_WEBHOOK_URL") or None,
         static_dir=env.get("STATIC_DIR") or None,
         sheet_file=env.get("SHEET_FILE") or "/tmp/callboard/agency-sheet.xlsx",
+        model_daily_budget_cents=int(env.get("MODEL_DAILY_BUDGET_CENTS") or 50),
     )

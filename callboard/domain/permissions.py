@@ -28,6 +28,7 @@ class Action(StrEnum):
     MANAGE_HEALTH = "manage_health"
     VIEW_REPORTS = "view_reports"
     EXPORT = "export"
+    APPROVE_ACTION = "approve_action"
 
 
 class Scope(StrEnum):

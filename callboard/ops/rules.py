@@ -122,4 +122,14 @@ RULES: tuple[RuleSpec, ...] = (
         owner=Role.FINANCE,
         backup=Role.OPS_MANAGER,
     ),
+    RuleSpec(
+        key="model_spend",
+        name="Model spend is near the budget for today",
+        description="Calls to the model have used most of the daily budget. At the budget "
+        "the model is no longer called and notes are written from the rules.",
+        severity=Severity.LOW,
+        owner=Role.ADMIN,
+        backup=Role.OPS_MANAGER,
+        threshold={"percent": 80},
+    ),
 )

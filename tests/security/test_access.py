@@ -64,6 +64,7 @@ ROUTE_FOR: dict[Action, tuple[str, str]] = {
     Action.MANAGE_HEALTH: ("POST", "/api/health-incidents/999999/move"),
     Action.VIEW_REPORTS: ("GET", "/api/reports/scorecard"),
     Action.EXPORT: ("GET", "/api/exports/portfolio?format=csv"),
+    Action.APPROVE_ACTION: ("POST", "/api/triage/999999/decision"),
 }
 
 

@@ -1721,3 +1721,84 @@ a.button--primary {
     outline: 1px solid CanvasText;
   }
 }
+
+
+/* A triage note: what is confirmed, what is not known, one proposed action. */
+.triages {
+  display: grid;
+  gap: 12px;
+  max-width: 860px;
+}
+
+.triage {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  font-size: 13px;
+  scroll-margin-top: 16px;
+}
+
+.triage h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.triage h4 {
+  margin: 14px 0 4px;
+  font-size: 13px;
+}
+
+.triage__by {
+  margin: 2px 0 8px;
+}
+
+.triage__aside {
+  margin-left: 8px;
+}
+
+.triage__facts {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.triage__facts li + li {
+  margin-top: 6px;
+}
+
+.triage__evidence {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.triage__pairs {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 16px;
+  margin: 14px 0 0;
+}
+
+.triage__pairs dt {
+  color: var(--muted);
+}
+
+.triage__pairs dd {
+  margin: 0;
+}
+
+.triage .form__actions {
+  margin: 14px 0 0;
+}
+
+@media (max-width: 520px) {
+  .triage__pairs {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .triage__pairs dd {
+    margin-bottom: 8px;
+  }
+}

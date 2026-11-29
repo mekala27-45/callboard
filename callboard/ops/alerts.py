@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 from typing import Any
 
 import httpx2
@@ -19,9 +20,10 @@ from sqlalchemy.orm import Session
 from callboard.context import Context
 from callboard.db import models as m
 from callboard.db.state import get_state, history_start
-from callboard.domain.days import closed_days, day_close
+from callboard.domain.days import closed_days, day_close, local_day
 from callboard.domain.terms import proper
 from callboard.log import correlation_id, event
+from callboard.queue.jobs import enqueue
 from callboard.queue.worker import Run, handler
 from callboard.trust.cells import GRACE
 
@@ -278,6 +280,23 @@ def _sheet_drift(db: Session, _threshold: dict[str, Any], _now: datetime) -> Fir
     }
 
 
+def _model_spend(db: Session, threshold: dict[str, Any], now: datetime) -> Firing:
+    state = get_state(db, "model_spend") or {}
+    if state.get("day") != local_day(now).isoformat():
+        return {}  # nothing was spent today
+    spent = Decimal(str(state.get("spent_cents") or "0"))
+    budget = int(str(state.get("budget_cents") or 0))
+    percent = int(threshold.get("percent", 80))
+    if budget <= 0 or spent * 100 < budget * percent:
+        return {}
+    return {
+        "today": (
+            f"Model spend is at {int(spent * 100 / budget)} percent of the budget for today",
+            {"spent_cents": str(spent), "budget_cents": budget, "day": state.get("day")},
+        )
+    }
+
+
 CHECKS: dict[str, Check] = {
     "integration_reconnect": _integration_reconnect,
     "job_failed": _job_failed,
@@ -290,6 +309,7 @@ CHECKS: dict[str, Check] = {
     "token_expiring": _token_expiring,
     "monitor_failed": _monitor_failed,
     "sheet_drift": _sheet_drift,
+    "model_spend": _model_spend,
 }
 
 
@@ -365,7 +385,19 @@ def announce(ctx: Context, alerts: list[m.Alert]) -> None:
 
 @handler("evaluate_alerts")
 def evaluate_alerts(run: Run) -> None:
-    opened = evaluate(run.db, run.now())
+    now = run.now()
+    opened = evaluate(run.db, now)
     run.rows_written += len(opened)
+    # Each alert that opens gets a first triage note. The note is written by another job, so
+    # a slow or failing model never holds up the evaluation of the rules.
+    for alert in opened:
+        enqueue(
+            run.db,
+            type="triage_alert",
+            now=now,
+            payload={"alert_id": alert.id},
+            dedupe_key=f"triage:{alert.id}",
+            max_attempts=2,
+        )
     run.db.commit()
     announce(run.ctx, opened)

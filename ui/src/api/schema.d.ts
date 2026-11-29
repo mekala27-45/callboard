@@ -79,6 +79,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ai/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Usage */
+        get: operations["usage_api_ai_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/alerts": {
         parameters: {
             query?: never;
@@ -656,6 +673,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/triage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Notes
+         * @description The notes of the alerts that are not resolved, or of the newest two hundred alerts.
+         */
+        get: operations["notes_api_triage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/triage/{note_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One Note */
+        get: operations["one_note_api_triage__note_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/triage/{note_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide */
+        post: operations["decide_api_triage__note_id__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -944,6 +1015,16 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** Answer */
+        Answer: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "decline";
+            /** Note Hash */
+            note_hash: string;
+        };
         /** AuditOut */
         AuditOut: {
             /** Action */
@@ -1041,6 +1122,30 @@ export interface components {
          * @enum {string}
          */
         CadenceState: "done" | "due" | "missed" | "cannot_confirm";
+        /** CallOut */
+        CallOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Cost Cents */
+            cost_cents: string;
+            /** Error */
+            error: string | null;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Outcome */
+            outcome: string;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Purpose */
+            purpose: string;
+            /** Step */
+            step: number;
+            /** Subject */
+            subject: string;
+        };
         /** CoverageGap */
         CoverageGap: {
             /** Account Id */
@@ -1149,6 +1254,18 @@ export interface components {
             /** Source */
             source: string;
         };
+        /** DecisionOut */
+        DecisionOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** By */
+            by: string;
+            /** Decision */
+            decision: string;
+        };
         /** DemoPerson */
         DemoPerson: {
             /** Id */
@@ -1183,6 +1300,13 @@ export interface components {
             /** Request Id */
             request_id?: string | null;
         };
+        /** Evidence */
+        Evidence: {
+            /** Ref */
+            ref: string;
+            /** Value */
+            value: string;
+        };
         /** Exclusion */
         Exclusion: {
             /** Cells */
@@ -1190,6 +1314,13 @@ export interface components {
             /** Reason */
             reason: string;
             status: components["schemas"]["Status"];
+        };
+        /** FactOut */
+        FactOut: {
+            /** Evidence */
+            evidence: components["schemas"]["Evidence"][];
+            /** Text */
+            text: string;
         };
         /** Figure */
         Figure: {
@@ -1480,6 +1611,61 @@ export interface components {
         NoteIn: {
             /** Body */
             body: string;
+        };
+        /** NoteOut */
+        NoteOut: {
+            /** Action */
+            action: string;
+            /** Action Refused */
+            action_refused: string | null;
+            /** Action Result */
+            action_result: string | null;
+            /** Action State */
+            action_state: string;
+            /** Action Target */
+            action_target: string | null;
+            /** Action Words */
+            action_words: string;
+            /** Alert Id */
+            alert_id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            decision: components["schemas"]["DecisionOut"] | null;
+            /** Facts */
+            facts: components["schemas"]["FactOut"][];
+            /** Facts Removed */
+            facts_removed: number;
+            /** Flags */
+            flags: string[];
+            /** Id */
+            id: number;
+            /** Likely Cause */
+            likely_cause: string;
+            /** Note Hash */
+            note_hash: string;
+            /** Outcome */
+            outcome: string | null;
+            /** Outcome At */
+            outcome_at: string | null;
+            /** Outcome Detail */
+            outcome_detail: string | null;
+            /** Removed */
+            removed: string[];
+            /** Risk */
+            risk: string;
+            /** Status */
+            status: string;
+            /** Steps */
+            steps: number;
+            /** Unknowns */
+            unknowns: string[];
+            /** Written By */
+            written_by: string;
+            /** Written By Words */
+            written_by_words: string;
         };
         /** Operator */
         Operator: {
@@ -2022,6 +2208,29 @@ export interface components {
             /** Percent */
             percent: number | null;
         };
+        /** Usage */
+        Usage: {
+            /** Budget Cents */
+            budget_cents: number;
+            /** Calls Today */
+            calls_today: number;
+            /** Day */
+            day: string;
+            /** Key Set */
+            key_set: boolean;
+            /** Model */
+            model: string;
+            /** Notes By Model */
+            notes_by_model: number;
+            /** Notes By Rules */
+            notes_by_rules: number;
+            /** Percent */
+            percent: number;
+            /** Recent */
+            recent: components["schemas"]["CallOut"][];
+            /** Spent Cents */
+            spent_cents: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -2251,6 +2460,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Reassigned"];
+                };
+            };
+            /** @description Some fields need another look. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Refused, with a code and a message. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Failed on our side. Quote the request id. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    usage_api_ai_usage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Usage"];
                 };
             };
             /** @description Some fields need another look. */
@@ -4020,6 +4276,157 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Today"];
+                };
+            };
+            /** @description Some fields need another look. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Refused, with a code and a message. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Failed on our side. Quote the request id. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    notes_api_triage_get: {
+        parameters: {
+            query?: {
+                state?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteOut"][];
+                };
+            };
+            /** @description Some fields need another look. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Refused, with a code and a message. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Failed on our side. Quote the request id. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    one_note_api_triage__note_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                note_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteOut"];
+                };
+            };
+            /** @description Some fields need another look. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Refused, with a code and a message. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Failed on our side. Quote the request id. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    decide_api_triage__note_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                note_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Answer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteOut"];
                 };
             };
             /** @description Some fields need another look. */

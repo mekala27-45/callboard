@@ -119,4 +119,41 @@ describe("the reports page", () => {
     expect(row).toHaveTextContent(String(line?.opened));
     expect(screen.getByText(/The outside monitor has not reported in this time\./)).toBeVisible();
   });
+
+  it("shows what the model cost today, and says when no key is set", async () => {
+    const usage = {
+      model: "claude-haiku-5-5",
+      key_set: false,
+      day: "2026-11-28",
+      budget_cents: 50,
+      spent_cents: "0.0360",
+      percent: 0,
+      calls_today: 3,
+      notes_by_model: 1,
+      notes_by_rules: 4,
+      recent: [
+        {
+          at: "2026-11-28T20:43:05Z",
+          purpose: "triage",
+          subject: "alert:7",
+          step: 3,
+          outcome: "ok",
+          error: null,
+          input_tokens: 1900,
+          output_tokens: 260,
+          cost_cents: "0.032000",
+        },
+      ],
+    };
+    serve({ ...page, "GET /api/ai/usage": usage });
+    renderApp("/reports");
+    const section = within(await screen.findByRole("region", { name: "The model" }));
+    expect(await section.findByText(/Not set on this deployment/)).toBeVisible();
+    expect(section.getByText("0.0360")).toBeVisible();
+    expect(section.getByText(/1 by the model, 4 from the rules/)).toBeVisible();
+    const row = within(section.getByRole("table", { name: "The newest calls to the model" }));
+    expect(row.getByText("alert:7")).toBeVisible();
+    expect(row.getByText("1,900")).toBeVisible();
+  });
 });
+
