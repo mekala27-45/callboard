@@ -68,6 +68,7 @@ One container runs three processes: the web service, a worker with a job queue i
 - Jobs are leased. Two workers never run one job, an expired lease is taken over, and a job that keeps failing ends as a dead job that a person can replay.
 - Every schedule, alert rule and integration has an owner and a backup, and every alert has a runbook. They are rows in the database, shown on the Systems page.
 - Every access decision is made by the service, from the session. A creator outside the scope of a role answers 404.
+- One vendor has no interface for its statement, only a page behind a sign in. A browser job in GitHub Actions signs in every morning, downloads the file, checks its trailer line and hands it in. When the page changes the job stops, keeps a screenshot and a trace, and an alert opens. It never hands in a file it could not check.
 - A model writes the first note on an alert, when a key is set and the budget of 50 cents a day is not used up. It sees identifiers, numbers and states, and no name, email or handle. Plain code checks every fact of the note against the database and takes out what does not hold. Without a key the same note is written from the rules, and the note says so.
 
 `docs/migration.md` tells how a script that one person ran by hand became a job of this pipeline, with the numbers of ninety days run through both. `docs/environments.md` has the settings, the deploy path and what to do when a secret changes. `docs/decisions/` has one short record for each choice that was not obvious. `docs/runbooks/` has one page per alert rule.
@@ -161,9 +162,8 @@ Version 0.1.0 is the first of two phases. The second is being built, and `BUILD_
 - Warnings for an account that is running out of prepared content.
 - The Google backend of the sheet sync. The sync, the read back and the alert work against a workbook file, and the Reports page says that this is what the deployment keeps.
 - The weekly readout per creator. The model is used for one thing, the first note on an alert.
-- The statement job that downloads through a browser. The portal change fault is accepted by the simulator and has nothing to move until that portal exists.
 - The rollback drill, the backup and restore drill, and row level security in the database.
-- Runbooks for a lost database, a host that is down, a bad deploy, a leaked secret and a model outage. The twelve alert rules that exist each have theirs.
+- Runbooks for a lost database, a host that is down, a bad deploy, a leaked secret and a model outage. The thirteen alert rules that exist each have theirs.
 - The handoff page, the operator guide, the data dictionary and the architecture page.
 
 Left out on purpose:

@@ -79,8 +79,12 @@ Phase 2
   -m e2e`. They take about three minutes. The last one breaks YouTube and brings it back.
 - Measured with ninety days loaded: 295 MB across the four processes, a thirty day roll up
   in about 40 ms, the first load of history in about eight minutes.
-- The portal change fault is accepted by the simulator and moves nothing yet. The statement
-  portal of step 17 gives it something to move.
+- The portal change fault has two strengths. At 1 the download arrives cut off. From 2 the
+  labels and link names of the portal change. `tests/e2e/test_statement_job.py` runs the
+  real job against both.
+- The statement job needs the repository secret `MACHINE_TOKEN`, like the monitor. Its trace
+  is stopped while the password is typed and sent. The first version stopped only a part of
+  the trace and the test found the token in the file.
 - A model key that is not a real key counts as no key: the word none on the host means the
   rules write every note. The log line is `ai.floor` with the reason.
 - No test calls the model. `tests/integration/test_triage.py` replays written answers. The
