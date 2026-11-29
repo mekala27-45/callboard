@@ -1840,6 +1840,8 @@ export interface components {
             action_words: string;
             /** Alert Id */
             alert_id: number;
+            /** Alert State */
+            alert_state: string;
             /**
              * Created At
              * Format: date-time
