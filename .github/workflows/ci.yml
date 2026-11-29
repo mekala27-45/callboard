@@ -154,11 +154,15 @@ jobs:
         run: docker build --build-arg GIT_COMMIT=${{ github.sha }} -t callboard:ci .
       - name: start it the way the host does, on an empty database
         run: |
+          # Made here and kept for the later steps: the statement job signs in with it.
+          MACHINE_TOKEN=$(openssl rand -hex 32)
+          echo "::add-mask::$MACHINE_TOKEN"
+          echo "MACHINE_TOKEN=$MACHINE_TOKEN" >> "$GITHUB_ENV"
           docker run -d --name callboard --network host \
             -e DATABASE_URL=postgresql://callboard:callboard@127.0.0.1:5432/callboard_test \
             -e SECRET_KEY=$(openssl rand -hex 32) \
             -e WEBHOOK_SECRET=$(openssl rand -hex 32) \
-            -e MACHINE_TOKEN=$(openssl rand -hex 32) \
+            -e MACHINE_TOKEN=$MACHINE_TOKEN \
             -e DEMO_MODE=1 -e ENVIRONMENT=ci \
             callboard:ci
       # Passing needs more than an open port: the worker has to pull from every simulated
@@ -176,7 +180,8 @@ jobs:
             exit 1
           fi
       # The same container, now through a real browser: each role signs in, every page goes
-      # through axe at two widths in both themes, and one vendor is broken and brought back.
+      # through axe at two widths in both themes, one vendor is broken and brought back, and
+      # the statement job runs against the portal, with and without the portal change fault.
       # This comes after the log check, because the last of these makes errors on purpose.
       - uses: astral-sh/setup-uv@v7
         with:
