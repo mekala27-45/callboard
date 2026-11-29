@@ -407,6 +407,14 @@ def test_an_event_the_vendor_lost_for_good_keeps_its_day_in_mismatch(stack: Stac
     total, count = truth_for(stack, sale)
     assert (stuck.value, stuck.count) == (total - sale.gross_cents, count - 1)
     assert (stuck.control_value, stuck.control_count) == (total, count)
+    # And a person is told: the break that could not be repaired has its alert.
+    with stack.ctx.sessions() as db:
+        alert = db.scalars(
+            select(m.Alert)
+            .join(m.AlertRule, m.AlertRule.id == m.Alert.rule_id)
+            .where(m.AlertRule.key == "break_open", m.Alert.state != "resolved")
+        ).one()
+    assert alert.subject == f"break:{found.id}" and alert.detail["state"] == "failed"
 
 
 def test_a_delivery_held_past_midnight_is_counted_in_the_day_it_happened(stack: Stack) -> None:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -84,3 +85,58 @@ def test_the_boundary_check_catches_each_kind_of_breach(tmp_path: Path) -> None:
         "callboard/trust/peek.py:3 reads the upstream schema",
         "callboard/trust/peek.py:4 uses time.sleep; take the time from the Clock",
     ]
+
+
+RUNBOOK_SECTIONS = ["What it means", "Check first", "Fix", "Verify", "Escalate"]
+
+
+def runbooks() -> list[Path]:
+    return sorted((ROOT / "docs" / "runbooks").glob("*.md"))
+
+
+def test_every_runbook_has_the_five_sections_in_the_same_order() -> None:
+    assert len(runbooks()) >= 18
+    for page in runbooks():
+        lines = page.read_text(encoding="utf-8").splitlines()
+        assert lines[0].startswith("# "), page.name
+        sections = [line[3:] for line in lines if line.startswith("## ")]
+        assert [name for name in sections if name in RUNBOOK_SECTIONS] == RUNBOOK_SECTIONS, (
+            page.name
+        )
+
+
+def test_every_runbook_stays_inside_what_the_console_can_draw() -> None:
+    """The console shows these pages with a small reader of its own: headings, paragraphs,
+    lists and code. A table or bold text would reach the person on call as raw marks."""
+    offenders = [
+        f"{page.name}:{number}"
+        for page in runbooks()
+        for number, line in enumerate(page.read_text(encoding="utf-8").splitlines(), start=1)
+        if line.lstrip().startswith("|") or "**" in line or line.startswith("#### ")
+    ]
+    assert offenders == []
+
+
+PRESSED = re.compile(
+    r"[Pp]ress(?:es)? ([A-Z][a-z]+(?: [a-z]+){0,4}?)(?= on\b| again\b|[.,]|$)", re.MULTILINE
+)
+
+
+def test_every_button_a_page_tells_people_to_press_exists_in_the_console() -> None:
+    """A runbook once named a button the console does not have. The person on call would
+    have looked for it at the worst moment."""
+    pages = [*runbooks(), ROOT / "docs" / "operator-guide.md", ROOT / "docs" / "HANDOFF.md"]
+    interface = "\n".join(
+        path.read_text(encoding="utf-8")
+        for path in (ROOT / "ui" / "src").rglob("*.tsx")
+        if ".test." not in path.name
+    )
+    named = [
+        (page.name, name)
+        for page in pages
+        for name in PRESSED.findall(
+            page.read_text(encoding="utf-8").replace("*", "").replace("`", "")
+        )
+    ]
+    assert len(named) >= 15, named
+    assert [f"{page}: {name}" for page, name in named if name not in interface] == []

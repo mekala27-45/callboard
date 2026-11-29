@@ -72,7 +72,24 @@ One container runs three processes: the web service, a worker with a job queue i
 - One vendor has no interface for its statement, only a page behind a sign in. A browser job in GitHub Actions signs in every morning, downloads the file, checks its trailer line and hands it in. When the page changes the job stops, keeps a screenshot and a trace, and an alert opens. It never hands in a file it could not check.
 - A model writes the first note on an alert, when a key is set and the budget of 50 cents a day is not used up. It sees identifiers, numbers and states, and no name, email or handle. Plain code checks every fact of the note against the database and takes out what does not hold. Without a key the same note is written from the rules, and the note says so.
 
-`docs/migration.md` tells how a script that one person ran by hand became a job of this pipeline, with the numbers of ninety days run through both. `docs/environments.md` has the settings, the deploy path and what to do when a secret changes. `docs/decisions/` has one short record for each choice that was not obvious. `docs/runbooks/` has one page per alert rule.
+`docs/migration.md` tells how a script that one person ran by hand became a job of this pipeline, with the numbers of ninety days run through both.
+
+## Where to read more
+
+| For | Read |
+| --- | --- |
+| How three sentences became a spec | `docs/requirements.md` |
+| Three diagrams, and what each decision costs | `docs/architecture.md`, `docs/decisions/` |
+| Every table, column and metric with its SQL | `docs/data-dictionary.md` |
+| Keeping it running without its author | `docs/HANDOFF.md` |
+| Reading the console, for people who are not engineers | `docs/operator-guide.md` |
+| What to do for an alert, and for five failures that cannot raise one | `docs/runbooks/` |
+| What went wrong, with what is known and what is not | `docs/incidents/` |
+| What was practiced, with the minutes | `docs/drills/` |
+| What an AI assistant got wrong and what caught it | `docs/ai-review-log.md` |
+| Each ability this kind of work asks for, and where it is | `docs/coverage.md` |
+| Settings, environments and secrets | `docs/environments.md` |
+| Release notes | `CHANGELOG.md` |
 
 ## How it was built
 
@@ -96,8 +113,19 @@ Tests alone did not find everything. Each of these came from running the real pr
 | The same run, with the history still loading | One of the four accessibility fixes was incomplete. It had only been checked on a page where every number was verified. |
 | The container log of that run | A browser that left in the middle of a request was logged as a server error, twice. |
 | The first deploy | The database password held an @. The address split at that sign, and the driver printed the tail of the password in the host log. The service now refuses such an address and keeps driver text out of the boot log. The note is in `docs/incidents/`. |
+| The first build of the backup test in CI | The runner had newer Postgres client tools than its server. A backup made that way could not have been read back into the version it came from. Both scripts now insist on tools of the server version. |
+| Looking for the test behind each alert rule | Five of the thirteen rules had a check and a runbook, and no test that the alert opens. |
+| Reading a runbook in the console instead of in an editor | Six runbooks used tables and bold text, which the console does not draw. One told people to press a button that does not exist. |
+| The first call with a real model key | The answer was cut off at its length limit and was still shown as a note. The checks behind the model held, and nothing ran. The note is in `docs/incidents/`. |
+| A red check on a change of five cron lines | The agency sheet could be read back while it was being written. |
+| A reader who followed the handoff page from a fresh clone | Twenty four points about the page, and four faults in the product: a run in flight shown as failed, a resolved alert that still offered Approve, an error text nobody could read, and a local run that listened on every address. |
+| Reading the note of a live drill an hour later | The fix for that error text had taken the kind of an error away from the model. The note is in `docs/incidents/`. |
+| The first live drill of a failing statement job | The step that keeps the screenshot and the trace was skipped, because a pipe hid the failure. The nightly backup had the same pipe, and a backup that failed would have been a green run. |
+| The same drill | The note of the model could not name the step that failed. It had never been shown the title of the alert. |
 
-By hand at this version: the accounts on the host and on the database, the secrets, and the deploy. The second phase ends with five issues labeled `owner`. Those are changes I make without the assistant.
+`docs/ai-review-log.md` has the whole list, with the checklist every change is read against and what was rejected.
+
+By hand: the accounts on the host and on the database, the secrets, the model key and the tags. Five issues labeled `owner` are open. Those are changes I make without the assistant.
 
 ## Run it locally
 
@@ -140,7 +168,11 @@ CI runs all of it on every pull request. The image job builds the container, sta
 
 ## Deploy
 
-One web service on Render from `render.yaml`, and one Postgres on Supabase. A merge to `main` deploys, and only after every check on that commit has passed. The new container migrates under a lock before it takes traffic. To roll back, revert the merge.
+One web service on Render from `render.yaml`, and one Postgres on Supabase. A merge to `main` deploys, and only after every check on that commit has passed. The new container migrates under a lock before it takes traffic. One thing goes around that gate: saving a setting on the host deploys the newest commit at once.
+
+To roll back, revert the merge. Done for real on 28 November, that took 17 minutes 40 seconds from the decision to a green smoke test, and sixteen and a half of those minutes were the checks. `docs/drills/2026-11-28-rollback.md` has the record and what it taught.
+
+A nightly workflow dumps the database and encrypts the file. A weekly one restores the newest dump into an empty database and compares every table with a list that was written beside it. Both have run against the live database, and the result of each restore is on the Drills page.
 
 An outside monitor, a GitHub Actions workflow, runs the smoke test against the live address every fifteen minutes. It opens one issue labeled `incident` when the check fails, closes it on recovery, and posts every result to the console, so the Systems page shows uptime as seen from outside.
 
@@ -151,21 +183,30 @@ An outside monitor, a GitHub Actions workflow, runs the smoke test against the l
 | Render web service, 0.5 CPU and 512 MB | 7 |
 | Supabase Postgres, free plan | 0 |
 | GitHub Actions on a public repository | 0 |
-| Total | 7 |
+| The model, stopped by its budget of 50 cents a day | 15 at the very most |
+| Total | 7, and what the model uses |
 
-The free database plan has no automatic backup. A nightly dump is part of the second phase.
+The first note the model wrote cost 0.17 cents. By 22:43 on the first day it had written six notes in 28 calls, for 1.24 cents. The free database plan has no automatic backup, which is why the nightly workflow exists.
 
 ## What is not built
 
-Version 0.1.0 is the first of two phases. The second is being built, and `BUILD_STATE.md` says which step it has reached. Not built yet:
+Version 1.0.0 is both phases of the plan. These parts of the plan are not in it:
 
+- The weekly readout per creator, written by a model. The model is used for one thing, the first note on an alert.
+- Row level security in the database, as a second lock behind the permission check of the service. Access is decided in one place, on the service, and tested there.
+- A serverless function as the front door for webhooks. Deliveries go straight to the service.
+- The Google backend of the sheet sync. The sync, the read back and the alert work against a workbook file, and the Reports page says that this is what the deployment keeps.
+- A connector to a real platform interface. Every vendor is simulated.
 - A state on the board for a post that cannot be made because its account is banned or locked. Such a post shows as due or missed today.
 - Warnings for an account that is running out of prepared content.
-- The Google backend of the sheet sync. The sync, the read back and the alert work against a workbook file, and the Reports page says that this is what the deployment keeps.
-- The weekly readout per creator. The model is used for one thing, the first note on an alert.
-- The rollback drill, the backup and restore drill, and row level security in the database.
-- Runbooks for a lost database, a host that is down, a bad deploy, a leaked secret and a model outage. The thirteen alert rules that exist each have theirs.
-- The handoff page, the operator guide, the data dictionary and the architecture page.
+- Search does not look through incidents.
+
+Not done, and worth knowing:
+
+- Nothing was measured under load. Two hundred accounts and about 1,800 events a day are not high volume.
+- The schedules of the code host are best effort. On the first day the first scheduled run came hours late. The console raises its own alert when the outside monitor or the statement job goes silent. It has no such alert for the nightly backup yet. A backup that fails is a red run on the code host. A backup that never starts shows nowhere.
+- The lamp of a vendor that is asked once a day, for the statement or the link summary, says ok when its job found nothing to ask. A vendor that goes down between two statements shows when the next one is due. The numbers of that day stay unverified until then, and the late statement alert opens.
+- The changed handoff page has not been read by a second new reader.
 
 Left out on purpose:
 

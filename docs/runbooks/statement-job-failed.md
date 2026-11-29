@@ -14,10 +14,10 @@ Nothing wrong was stored. The job hands in a file only when the row count and th
 
 ## Fix
 
-- **Sign in, or find the statement.** The page changed. Change the labels in `scripts/statement_job.py` to the ones the page has now, run the workflow by hand, and merge the change when it passes.
-- **Check.** The file arrived without its trailer or with fewer rows than the trailer says. The download was cut off. Run the workflow again by hand. If it happens twice, the vendor is publishing a broken file: say so to the vendor, and rely on the statement the pipeline pulls.
-- **Upload.** The console refused the file or could not be reached. Read the message in the run log. A refusal names what was wrong with the file.
-- **No report for a day.** The schedule of the workflow did not fire, or the workflow is switched off. Start it by hand.
+- It stopped at sign in, or at find the statement: the page changed. Change the labels in `scripts/statement_job.py` to the ones the page has now, run the workflow by hand, and merge the change when it passes.
+- It stopped at check: the file arrived without its trailer or with fewer rows than the trailer says. The download was cut off. Run the workflow again by hand. If it happens twice, the vendor is publishing a broken file: say so to the vendor, and rely on the statement the pipeline pulls.
+- It stopped at upload: the console refused the file or could not be reached. Read the message in the run log. A refusal names what was wrong with the file.
+- There was no report for a day: the schedule of the workflow did not fire, or the workflow is switched off. Start it by hand.
 
 ## Verify
 

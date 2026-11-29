@@ -47,15 +47,19 @@ Under all three is a decision record that named the risk and guessed its shape w
 
 - An answer that ran into its length limit is no answer. The call goes into the ledger as failed, with the words cut off and with its tokens and its cost, because it was paid for. The rules then write the note, and the note says why: the answer of the model was cut off before the note was complete.
 - A note needs all of its parts: at least one fact, the unknowns, a cause, a risk and an action. Without one of them the rules write the note.
-- An answer has room for 3,000 tokens. By a rough count a whole note with eight facts is about 2,500. That count is not a measurement, which is the first follow up.
+- An answer has room for 3,000 tokens. By a rough count a whole note with eight facts is about 2,500. That count is not a measurement, which is the first follow up. One measurement exists since 21:26: a whole note with five facts took 1,215.
 - The instructions to the model ask for six facts at most, each with only the references it needs.
 
 ## Proof of recovery
 
 - Six test cases in `tests/integration/test_triage.py`: an answer cut off after its facts, a note without each one of four parts, and a note with no fact or an empty cause. All six failed before the change and pass after it.
-- On the live site, after the release: the same drill again. The result is written here when it has run.
+- On the live site, after the release. The fix was live at 21:24. The same drill started at 21:25:32. The alert opened at 21:26:00, and 39 seconds after the start it had its note: written by the model, checked by code, with all five parts. Four facts stand, one was taken out, and there are three unknowns, a cause, a risk and an action: ask the owner to reconnect, aimed at the YouTube integration.
+- The call that handed in that note used 1,215 output tokens. That is 15 more than the old limit. The same note would have been cut off again. The four calls cost 0.1752 cents.
+- The demo admin approved the action at 21:26:12. The drill then cleared the fault and pressed Reconnect. The alert resolved by itself at 21:27:01. Five minutes after the approval the follow up wrote its result on the note: cleared, the alert resolved after the action.
+
+That last line is true in time only. The action asks the owner to reconnect, and in a drill the drill does the reconnecting. It shows that the loop closes. It does not show that the action fixed anything.
 
 ## Follow ups
 
 - The tests of the model path use answers that were written by hand. One real answer, recorded once with its token counts, would have shown the limit. Record one and add it to the tests.
-- A fact that is taken out leaves only its reason behind. For a note marked for review, a person cannot see what was removed. Decide whether the reference a removed fact cited may be kept. It is an identifier, not text.
+- A fact that is taken out leaves only its reason behind. For a note marked for review, a person cannot see what was removed. Decide whether the reference a removed fact cited may be kept. Done the same evening, after the note of 21:26 lost a fact the same way: the reason now ends with what the fact cited, and the console lists the reasons. What stands where a reference belongs is whatever the model put there, so it is masked and cut like every line of the model.

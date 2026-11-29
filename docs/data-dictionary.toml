@@ -1,0 +1,745 @@
+# The hand written half of the data dictionary: what each table, column and metric means.
+# Types, keys and constraints are read from the models. Write the file with
+#
+#     uv run python scripts/data_dictionary.py
+#
+# A table or a column without a line here stops the script, and a test runs its check.
+
+[app.people]
+_ = "Everyone who can sign in. Eleven people in the demo agency."
+id = "Key."
+email = "The sign in name. Unique."
+name = "The name shown in the console."
+role = "admin, ops_manager, account_manager, operator or finance. The role decides what the person may see and do."
+password_hash = "A hash of the password. Empty for a demo person, who signs in with one press."
+active = "False stops the person from signing in and keeps their history."
+is_demo = "True for the seeded demo people. Only they can use the one press sign in."
+created_at = "When the row was made."
+
+[app.sessions]
+_ = "One row per signed in browser."
+id = "A hash of the cookie value. The cookie itself is not stored, so reading this table does not yield a usable cookie."
+person_id = "Who is signed in."
+created_at = "When the person signed in."
+expires_at = "After this the session signs nobody in."
+last_seen_at = "The last request made with it."
+
+[app.sign_in_attempts]
+_ = "Every try to sign in with a password. The limit on wrong tries counts these."
+id = "Key."
+subject_hash = "A hash of the email that was tried. The email itself is not stored."
+at = "When."
+ok = "Whether the try was right."
+
+[app.audit_log]
+_ = "Who changed what, and when. Append only: a trigger refuses every update and delete."
+id = "Key."
+at = "When."
+actor_id = "The person who did it. Empty when the system or a machine did."
+actor_kind = "person, system or machine."
+action = "What was done, as a short key."
+entity = "The kind of thing it was done to."
+entity_id = "Which one."
+before = "The values before the change, where there is a before."
+after = "The values after the change."
+correlation_id = "Joins the entry to the log lines and the job of the same request."
+
+[app.creators]
+_ = "The creators the agency works for. Twenty two in the demo agency. Two of them are sandbox creators."
+id = "Key."
+ref = "The stable name of the creator on the vendor side, for example cr_001. Events and statement lines carry it."
+display_name = "The name shown in the console. Fictional."
+niche = "What the creator is known for."
+timezone = "The time zone of the creator. Reporting days follow the agency time zone, not this one."
+status = "active or paused."
+is_sandbox = "True for a sandbox creator, whose history has known answers. They sort last on every list."
+manager_id = "The account manager."
+commission_bps = "The share of net revenue the agency keeps, in hundredths of a percent."
+start_date = "The first day with the agency. No figure is expected before it."
+
+[app.accounts]
+_ = "One social account of a creator on one platform. Two hundred in the demo agency."
+id = "Key."
+ref = "The stable name of the account on the vendor side, for example ac_014."
+creator_id = "Whose account it is."
+platform = "instagram, tiktok, x, snapchat or youtube."
+handle = "The handle. Every handle ends in _demo, and a check holds that."
+is_primary = "True for the main account of the creator on that platform. It carries the full posting plan."
+access_state = "ok, needs_reconnect or locked_out. Follows the active incidents of the account."
+health_state = "ok, warning, restricted or banned. Follows the active incidents of the account."
+opened_on = "The first day the account exists. No figure is expected before it."
+posts_cursor = "Where the next pull of posts continues. It moves in the same transaction as the rows it covers."
+posts_complete_through = "The vendor time up to which every post of the account has been seen. A day is only called missed when this covers it."
+posts_pulled_at = "When posts were last pulled."
+posts_error = "Why the last pull of posts failed. Empty when it worked."
+metrics_cursor = "Where the next pull of daily metrics continues."
+metrics_pulled_at = "When daily metrics were last pulled."
+metrics_error = "Why the last pull of daily metrics failed. Empty when it worked."
+
+[app.posting_plans]
+_ = "How many posts of one format an account should publish per day, from a day on."
+id = "Key."
+account_id = "The account."
+format = "reel, story, video, post, spotlight, public_story or short."
+per_day = "Posts per day, 0 to 50."
+effective_from = "The first day the plan is in force. The plan of a day is the newest one that started on or before it."
+
+[app.ownership]
+_ = "Who posts for an account, and who backs them up. One row per account."
+account_id = "The account. Also the key."
+primary_id = "The operator who posts."
+backup_id = "Who posts when the primary is out. Empty when there is nobody. Never the same person as the primary."
+handoff_note = "What the next person needs to know."
+updated_at = "When the row last changed."
+
+[app.absences]
+_ = "A person is out from one day to another, both included."
+id = "Key."
+person_id = "Who is out."
+first_day = "The first day out."
+last_day = "The last day out."
+note = "A reason, if one was given."
+created_by = "Who entered it."
+created_at = "When it was entered."
+
+[app.health_incidents]
+_ = "Trouble with one account: a warning, a restriction, a ban, no way in, or a security event."
+id = "Key."
+account_id = "The account."
+kind = "warning, restriction, ban, access_failure or security."
+state = "open, appeal_sent, waiting_on_platform, waiting_on_creator, recovered, replaced or closed. The first four are active."
+summary = "What happened, in at least ten characters."
+platform_reference = "The case number of the platform, when there is one."
+owner_id = "The one person who owns the incident."
+opened_by = "Who reported it."
+opened_at = "When it was reported."
+follow_up_due = "The day of the next look. An active incident always has one."
+ended_at = "When it ended. Set exactly when the state is one of the last three."
+updated_at = "When it last changed."
+idempotency_key = "Sent by the form. The same request sent twice opens one incident."
+
+[app.health_incident_events]
+_ = "The timeline of an incident. Append only: a trigger refuses every update and delete."
+id = "Key."
+incident_id = "The incident."
+at = "When."
+actor_id = "Who."
+kind = "opened, note or moved."
+from_state = "The state before a move."
+to_state = "The state after a move."
+body = "What the person wrote."
+
+[app.integrations]
+_ = "One row per vendor connection: five platforms, the subscription platform and the link service."
+id = "Key."
+kind = "instagram, tiktok, x, snapchat, youtube, subscriptions or links."
+state = "ok, degraded, needs_reconnect or paused."
+credential_cipher = "The long lived credential, encrypted. Nothing returns it to a screen."
+credential_expires_at = "When the credential runs out. An alert opens seven days before."
+token_cipher = "The short lived access token, encrypted."
+token_expires_at = "When the access token runs out. The connector asks for a new one at the next request that needs it. The statement and the link summary are asked for once per day, so for those two vendors this time can lie in the past."
+connected_at = "When it was last connected. A value that changes for a day before this is a first load, not a restatement."
+last_success_at = "When a pull job for this vendor last ended well. A job that had nothing to ask the vendor for counts too."
+last_attempt_at = "When a pull job last reported on this vendor, whether it went well or not."
+last_error = "Why the last call failed, in our own words. Empty when it worked."
+consecutive_failures = "Failed calls in a row. Zero after a success."
+throttled_until = "The vendor asked us to wait until then."
+owner_id = "Who owns the connection."
+backup_owner_id = "Who owns it when the owner is out."
+
+[app.inbox]
+_ = "Every webhook delivery, written before anything else is done with it."
+id = "Key."
+source = "subscriptions or links."
+delivery_id = "The id the vendor gave the delivery. Unique per source among deliveries with a good signature. That is what makes a second arrival a duplicate."
+payload = "The body as it was sent. Empty for a delivery with a bad signature or an old time stamp, whose body is not kept."
+body_sha256 = "A hash of the body."
+size = "The size of the body in bytes."
+signature_ok = "Whether the signature and its time stamp were right. A delivery that fails here is counted and never processed."
+received_at = "When it arrived."
+processed_at = "When its events were stored. Empty while it waits, and after it failed."
+attempts = "How many times processing was tried."
+duplicates = "How many times the same delivery arrived again."
+error = "Why processing failed. Empty when it worked."
+correlation_id = "Joins the delivery to its log lines and its job."
+
+[app.jobs]
+_ = "The queue. A worker takes a job by leasing its row."
+id = "Key."
+type = "What kind of work, for example pull_posts."
+payload = "The arguments of the work."
+status = "queued, running, done or dead."
+run_after = "Not before this time. A retry moves it forward."
+attempts = "How many times it was started."
+max_attempts = "After this many failed attempts the job is dead and a dead letter is written."
+lease_until = "The worker holds the job until then. A lease that runs out gives the job back to the queue."
+leased_by = "Which worker holds it."
+last_error = "Why the last attempt failed."
+dedupe_key = "At most one waiting job per key. The key frees when the job starts, so a request that arrives during a run queues one more run."
+integration = "The vendor the job talks to, when it talks to one."
+correlation_id = "Joins the job to its log lines and to what queued it."
+created_at = "When it was queued."
+finished_at = "When it ended, done or dead."
+
+[app.job_runs]
+_ = "One row per attempt to run a job: when, how long, how many rows, how it ended."
+id = "Key."
+job_id = "The job. Empty once the job row has been pruned."
+job_type = "The kind of work."
+integration = "The vendor it talked to, when it talked to one."
+attempt = "Which attempt this was, from 1."
+started_at = "When it started."
+ended_at = "When it ended."
+rows_read = "Rows read from the vendor."
+rows_written = "Rows written to our tables."
+status = "ok, failed or deferred. Deferred means the vendor could not be asked now and the job waits."
+error = "What went wrong, cut to 500 characters. For a failed run it is the name of the kind of the error, a colon and its message. For a deferred run it is why the job waits. The console takes the name GiveUp off before it shows the text. The evidence for the model reads the kind from the first word."
+correlation_id = "Joins the run to its log lines."
+
+[app.schedules]
+_ = "What runs when. The scheduler queues a job when a schedule is due. Eighteen in the demo agency."
+id = "Key."
+name = "The name of the schedule, for example posts.youtube."
+job_type = "The kind of job it queues."
+payload = "The arguments of that job."
+integration = "The vendor it talks to, when it talks to one."
+cron = "When it runs, as a cron line."
+timezone = "The time zone the cron line is read in."
+owner_id = "Who owns it."
+backup_owner_id = "Who owns it when the owner is out."
+runbook = "The page to read when it does not run."
+window_minutes = "A good run has to exist within this many minutes of the due time, or the alert for a missed schedule opens."
+next_run_at = "When it is due next."
+last_enqueued_at = "When it last queued a job."
+enabled = "False stops it without deleting it."
+
+[app.dead_letters]
+_ = "What could not be processed and was set aside for a person: a delivery with an unknown shape, an event that failed, a job that ran out of attempts."
+id = "Key."
+kind = "schema, processing or job."
+source = "Where it came from: a vendor or a kind of job."
+reference = "The delivery, the event or the job it came from."
+payload = "What could not be processed."
+reason = "Why, in our own words."
+created_at = "When it was set aside."
+replayed_at = "When a person last sent it through again."
+replayed_by = "Who did."
+resolved_at = "When it went through or was closed. Empty while it is open."
+correlation_id = "Joins it to the log lines of what failed."
+
+[app.social_snapshots]
+_ = "What a platform reported for an account and a day."
+id = "Key."
+account_id = "The account."
+day = "The agency day the numbers are for."
+followers = "Followers at the end of the day."
+views = "Views on that day."
+likes = "Likes on that day."
+pulled_at = "When the platform was asked."
+run_id = "The job run that pulled it."
+sane = "False when a value is negative or jumps in a way that cannot be right. The row is kept, and left out of every total until a person has looked."
+note = "What the sanity check found."
+
+[app.posts]
+_ = "Posts the platforms listed for an account."
+id = "Key."
+account_id = "The account."
+upstream_id = "The id the platform gave the post. Unique per account, so a post that is listed twice is stored once."
+format = "reel, story, video, post, spotlight, public_story or short."
+published_at = "When it went out."
+day = "The agency day it went out on."
+seen_at = "When a pull first saw it."
+
+[app.revenue_events]
+_ = "Money events from the subscription platform, as they arrived by webhook."
+id = "Key."
+event_id = "The id the vendor gave the event. Unique, so the same event delivered five times is stored once."
+creator_id = "The creator."
+type = "new_subscription, renewal, tip, paid_message, paid_post, refund or chargeback."
+gross_cents = "What the fan paid, in cents. Negative for a refund or a chargeback."
+fee_cents = "The fee the platform keeps, in cents."
+net_cents = "gross_cents less fee_cents. A check holds that."
+currency = "USD. A check holds that."
+fan_ref = "An opaque reference to the fan. Not a name."
+occurred_at = "When it happened, by the clock of the vendor."
+day = "The agency day of occurred_at."
+received_at = "When we stored it."
+inbox_id = "The delivery it arrived in, when it arrived in one."
+
+[app.link_clicks]
+_ = "Clicks on tracking links, as they arrived by webhook."
+id = "Key."
+event_id = "The id the link service gave the click. Unique."
+account_id = "The account whose link was clicked."
+occurred_at = "When it happened."
+day = "The agency day of occurred_at."
+received_at = "When we stored it."
+inbox_id = "The delivery it arrived in, when it arrived in one."
+
+[app.statements]
+_ = "The daily statement of the subscription platform. The controlling source for revenue."
+id = "Key."
+day = "The agency day the statement covers."
+version = "Starts at 1. A corrected statement for the same day gets the next number."
+current = "True for the version in force. One per day."
+row_count = "How many lines it has."
+checksum = "A hash of the file as it was received."
+timezone = "The time zone the statement says its day is in."
+period_start = "The first instant it covers."
+period_end = "The first instant it no longer covers."
+received_at = "When we stored it."
+source = "export when it was pulled through the interface of the vendor, portal when the browser job downloaded it."
+run_id = "The job run that stored it."
+
+[app.statement_lines]
+_ = "The lines of a statement."
+id = "Key."
+statement_id = "The statement."
+event_id = "The id of the event the line is about. Events and lines are joined on it."
+creator_id = "The creator."
+type = "The same seven types as an event."
+gross_cents = "What the fan paid, in cents."
+fee_cents = "The fee of the platform, in cents."
+net_cents = "Gross less fee, in cents."
+occurred_at = "When it happened."
+
+[app.link_summaries]
+_ = "The count of the link service per account and day. The controlling source for clicks."
+id = "Key."
+account_id = "The account."
+day = "The agency day."
+clicks = "How many clicks the link service counted."
+pulled_at = "When the link service was asked."
+run_id = "The job run that pulled it."
+
+[app.figure_status]
+_ = "One number and what it can say about itself. A cell is revenue for a creator, day and type, clicks for an account and day, or one social metric for an account and day. Only the trust layer writes here."
+id = "Key."
+kind = "revenue, clicks or social."
+creator_id = "The creator."
+account_id = "The account. Empty for revenue, which belongs to the creator."
+day = "The agency day."
+sub_key = "The revenue type, the word clicks, or followers, views or likes."
+status = "verified, unverified, stale or mismatch."
+reason = "One sentence a person can read."
+value = "Gross cents for revenue, a count otherwise. Summed from our own rows."
+value_net = "Net cents. Revenue only."
+count = "How many events make up the value. Revenue and clicks only."
+control_value = "What the controlling source says: the gross cents of the statement lines, or the count of the link service."
+control_count = "How many lines the statement has for the cell. For clicks the same number as control_value."
+source = "Where the status comes from, for example subscription statement."
+pulled_at = "When the source behind the status was pulled or received."
+run_id = "The job run that pulled or received it."
+checked_at = "When the status was last decided."
+first_verified_at = "When the cell was verified for the first time."
+restated_at = "When the value changed after its day had closed and settled. Empty otherwise."
+
+[app.reconciliation_breaks]
+_ = "A cell that does not agree with its controlling source, and what is being done about it. One open break per cell."
+id = "Key."
+kind = "revenue or clicks."
+creator_id = "The creator."
+account_id = "The account. Empty for revenue."
+day = "The agency day."
+sub_key = "The revenue type, or the word clicks."
+missing_ids = "Event ids the controlling source has and we do not."
+extra_ids = "Event ids we have and the controlling source does not."
+amount_diffs = "Events both sides have, with different amounts."
+state = "open, repair_requested, failed or closed."
+opened_at = "When the break opened."
+closed_at = "When both sides agreed again."
+repair_attempts = "How many times a redelivery was asked for."
+last_repair_at = "When one was last asked for."
+correlation_id = "Joins the break to the log lines of its repair."
+
+[app.alert_rules]
+_ = "The alert rules. They are written from the catalog in the code when the service starts. Thirteen rules."
+id = "Key."
+key = "The short name of the rule, for example data_stale."
+name = "The name shown in the console."
+description = "What the rule watches."
+severity = "high, medium or low."
+owner_id = "Who owns the rule."
+backup_owner_id = "Who owns it when the owner is out."
+runbook = "The page to read when it opens."
+threshold = "The numbers of the rule, for example the minutes the monitor may stay silent."
+enabled = "False stops the rule."
+
+[app.alerts]
+_ = "An alert that opened. One live alert per rule and subject. A condition that is still true updates the alert it already opened."
+id = "Key."
+rule_id = "The rule."
+subject = "What the alert is about, for example the name of an integration."
+title = "One line a person can read."
+detail = "The values the rule saw."
+state = "open, acknowledged or resolved."
+opened_at = "When it opened."
+acknowledged_at = "When a person said they have it."
+acknowledged_by = "Who."
+resolved_at = "When it ended."
+resolved_by = "Who ended it. Empty when it resolved itself because its condition cleared."
+correlation_id = "Joins the alert to the log lines of the check that opened it."
+
+[app.monitor_checks]
+_ = "Every result the outside monitor posted."
+id = "Key."
+at = "When the result arrived."
+ok = "Whether every check passed."
+source = "Who ran the checks."
+commit = "The commit the live service reported."
+checks = "The single checks with their results."
+
+[app.releases]
+_ = "Every commit the service has started as."
+id = "Key."
+version = "The version it reported."
+commit = "The commit. Unique."
+first_seen_at = "When the service first started as this commit."
+
+[app.system_state]
+_ = "Small facts the processes share, one row per key: the last tick of the scheduler, the state of the history load, the model spend that was alerted, the statement job, the morning report and the sheet."
+key = "The name of the fact."
+value = "The fact."
+updated_at = "When it was last written."
+
+[app.model_calls]
+_ = "The ledger of calls to the model: what was asked for, how it ended, what it cost."
+id = "Key."
+at = "When."
+purpose = "What the call was for. Today only triage."
+subject = "What it was about, for example alert:12."
+model = "The model that was asked."
+step = "Which request of the conversation this was."
+outcome = "ok, failed or refused. Refused means the request was not sent."
+error = "Our own word for what went wrong: timeout, unreachable, rate_limited, provider_error, key_refused, request_refused, unreadable_answer, cut_off or redaction_refused. The text of the provider is never stored."
+attempts = "How many times the request was sent."
+input_tokens = "Tokens sent."
+output_tokens = "Tokens received."
+cost_cents = "The cost at the published price, in cents with six decimal places."
+duration_ms = "How long it took, in milliseconds."
+correlation_id = "Joins the call to its log lines."
+
+[app.triage_notes]
+_ = "The first note on an alert: what is confirmed, what is not known, and one proposed action. One note per alert."
+id = "Key."
+alert_id = "The alert."
+created_at = "When the note was written."
+written_by = "model or rules."
+floor_reason = "Why the rules wrote it: no_key, over_budget, model_failed, redaction_refused, steps_exhausted, bad_note or cut_off. Empty when the model wrote it."
+status = "ready or needs_review."
+note = "The note itself: the facts with their evidence, what is not known, a likely cause and the proposed action."
+note_hash = "A hash of the note. An approval is for the note with this hash and no other."
+facts_removed = "How many facts the verifier took out because the stored value did not confirm them."
+flags = "What the checks noticed about the draft, as short keys."
+steps = "How many requests the model needed."
+action = "retry_job, replay_dead_letters, request_redelivery, pause_integration, ask_owner_to_reconnect or no_action."
+action_target = "What the action is aimed at, as an evidence reference."
+action_state = "none, proposed, approved, done, failed or declined."
+action_result = "What the worker reported after it ran the action."
+outcome = "cleared or not_cleared: whether the alert was gone five minutes after the action."
+outcome_detail = "One sentence about the outcome."
+outcome_at = "When the follow up looked."
+
+[app.approvals]
+_ = "The answer of a person to a proposed action. One per note."
+id = "Key."
+note_id = "The note."
+decision = "approved or declined."
+decided_by = "Who."
+decided_at = "When."
+note_hash = "The hash of the note as it was read."
+evidence_shown = "The evidence the person was shown."
+
+[app.legacy_sales]
+_ = "The rows of the SQLite file that the legacy morning report kept, moved here as they were."
+legacy_rowid = "The row number in the old file. Also the key."
+event_id = "The id of the event."
+creator_ref = "The creator, by the name the vendor uses."
+kind = "The revenue type as the old script stored it."
+gross_cents = "What the fan paid, in cents."
+fee_cents = "The fee of the platform, in cents."
+net_cents = "Gross less fee, in cents."
+legacy_day = "The day the old script filed it under: the local day of the machine it ran on."
+loaded_at = "When the old script loaded it, as the text it stored."
+
+[app.drill_completions]
+_ = "A drill that someone did, or that a workflow ran."
+id = "Key."
+drill = "The key of the drill, for example restore."
+person_id = "Who did it. Empty when a workflow did."
+completed_at = "When."
+minutes = "How long it took, 1 to 1440."
+passed = "Whether it ended the way it should."
+note = "What was seen, in at least ten characters."
+
+[upstream.sim_state]
+_ = "Small facts of the simulator, one row per key: the world it was built from, how far each vendor has emitted, the last tick of the emitter."
+key = "The name of the fact."
+value = "The fact."
+
+[upstream.generated_days]
+_ = "The days the simulator has generated. A day is generated once."
+day = "The day."
+
+[upstream.social_days]
+_ = "What really happened on each account and day."
+account_ref = "The account."
+day = "The day."
+followers = "Followers at the end of the day."
+views = "Views on that day."
+likes = "Likes on that day."
+
+[upstream.posts]
+_ = "Every post that really went out."
+id = "The id of the post."
+account_ref = "The account."
+format = "The format."
+published_at = "When it went out."
+
+[upstream.revenue_events]
+_ = "Every money event that really happened. The statement is written from these."
+event_id = "The id of the event."
+creator_ref = "The creator."
+type = "The revenue type."
+gross_cents = "What the fan paid, in cents."
+fan_ref = "An opaque reference to the fan."
+occurred_at = "When it happened."
+day = "The day it happened on."
+
+[upstream.link_clicks]
+_ = "Every click that really happened. The summary of the link service is counted from these."
+event_id = "The id of the click."
+link_ref = "The link, which stands for one account."
+occurred_at = "When it happened."
+day = "The day it happened on."
+
+[upstream.deliveries]
+_ = "The outbox of the webhooks. A delivery stays here until the console has answered with success."
+id = "Key."
+delivery_id = "The id sent with the delivery. A fault can send the same one again."
+source = "subscriptions or links."
+kind = "live, redelivery or replay."
+shape = "The shape of the body, v1 or v2. A fault changes it."
+events = "The events in it."
+due_at = "When it should be sent."
+status = "pending, sent or failed."
+attempts = "How many times it was sent."
+last_status = "The last answer of the console, as a status code."
+sent_at = "When it was last sent."
+
+[upstream.tokens]
+_ = "The access tokens the vendors have handed out."
+token_hash = "A hash of the token."
+integration = "The vendor."
+expires_at = "When it runs out."
+revoked = "True when a fault or a new sign in ended it early."
+
+[upstream.faults]
+_ = "The fault switches: what is broken, how badly, from when to when."
+id = "Key."
+integration = "The vendor that is broken."
+kind = "The kind of fault."
+strength = "How badly, from 1."
+params = "More about the fault."
+starts_at = "When it starts."
+ends_at = "When it ends by itself."
+cleared_at = "When a person ended it early."
+created_by = "Who switched it on."
+
+[upstream.statement_publications]
+_ = "When the statement for a day becomes available. A late statement moves this."
+day = "The day."
+publish_at = "When the statement is out."
+
+[upstream.lost_events]
+_ = "Events the vendor can no longer deliver again. They are still in the truth and in the statement."
+event_id = "The id of the event."
+
+# Functions, views and triggers. They are made in the migrations, not in the models.
+
+[[object]]
+name = "app.revenue_reconciliation(first_day, last_day)"
+kind = "function"
+meaning = "Events against the lines of the current statement, joined on the event id and counted per creator, day and type: how many on each side, the sums, how many are missing, extra or differ in amount."
+
+[[object]]
+name = "app.v_revenue_reconciliation"
+kind = "view"
+meaning = "The same for all days, for a person with a query window."
+
+[[object]]
+name = "app.click_reconciliation(first_day, last_day)"
+kind = "function"
+meaning = "Our clicks against the count of the link service, per account and day."
+
+[[object]]
+name = "app.v_click_reconciliation"
+kind = "view"
+meaning = "The same for all days."
+
+[[object]]
+name = "app.figure_grid(first_day, last_day)"
+kind = "function"
+meaning = "Every cell that should exist in a period: seven revenue types per creator and day, clicks per account and day, three social metrics per account and day. Nothing before the first day of a creator or an account."
+
+[[object]]
+name = "app.figure_cells(first_day, last_day)"
+kind = "function"
+meaning = "The grid joined to figure_status. A cell that was never written comes back as unverified with the reason that nothing has been pulled yet. Every total starts here, so a cell that is absent is counted as left out and never as zero."
+
+[[object]]
+name = "audit_log_append_only on app.audit_log"
+kind = "trigger"
+meaning = "Refuses every update and delete."
+
+[[object]]
+name = "health_incident_events_append_only on app.health_incident_events"
+kind = "trigger"
+meaning = "Refuses every update and delete."
+
+# Metrics. The sql of a figure returns the value in its first column and the number of
+# cells it leaves out in its second. A test runs each one and compares it with the console.
+
+[[metric]]
+key = "gross_revenue"
+name = "Gross revenue"
+definition = "What fans paid in the period, with refunds and chargebacks taken off. Seven event types are added up: new subscription, renewal, tip, paid message and paid post count up, refund and chargeback count down."
+unit = "US dollars. Stored and added as integer cents."
+days = "An event belongs to the agency day of its occurred_at, in America/New_York. The period is whole agency days, first and last included."
+basis = "Gross: before the fee of the platform."
+control = "The daily statement of the subscription platform. A cell is verified when our events and the statement lines for that creator, day and type agree event by event: none missing, none extra, no amount different."
+sql = """
+SELECT sum(value) FILTER (WHERE status = 'verified') AS gross_cents,
+       count(*) FILTER (WHERE status <> 'verified') AS cells_left_out
+FROM app.figure_cells(:first, :last)
+WHERE kind = 'revenue'
+"""
+
+[[metric]]
+key = "net_revenue"
+name = "Net revenue"
+definition = "Gross revenue less the fee the platform keeps, which is 20 percent. The fee is taken per event and rounded per event, so the net of a day is a sum of event nets and never a percentage of a total."
+unit = "US dollars. Stored and added as integer cents."
+days = "As for gross revenue."
+basis = "Net: after the fee of the platform, before the commission of the agency."
+control = "As for gross revenue. A cell is verified only when the net of our events also equals the net of the statement lines."
+sql = """
+SELECT sum(value_net) FILTER (WHERE status = 'verified') AS net_cents,
+       count(*) FILTER (WHERE status <> 'verified') AS cells_left_out
+FROM app.figure_cells(:first, :last)
+WHERE kind = 'revenue'
+"""
+
+[[metric]]
+key = "new_subscribers"
+name = "New subscribers"
+definition = "How many new subscription events fell into the period. A renewal is not a new subscriber."
+unit = "A count of events."
+days = "As for gross revenue."
+basis = "Not money."
+control = "The daily statement, through the cell of the type new_subscription."
+sql = """
+SELECT sum(count) FILTER (WHERE status = 'verified') AS new_subscribers,
+       count(*) FILTER (WHERE status <> 'verified') AS cells_left_out
+FROM app.figure_cells(:first, :last)
+WHERE kind = 'revenue' AND sub_key = 'new_subscription'
+"""
+
+[[metric]]
+key = "link_clicks"
+name = "Link clicks"
+definition = "Clicks on the tracking links of the accounts in the period."
+unit = "A count of clicks."
+days = "A click belongs to the agency day of its occurred_at, in America/New_York."
+basis = "Not money."
+control = "The count of the link service per account and day. A cell is verified when we hold exactly as many clicks as the link service counted."
+sql = """
+SELECT sum(value) FILTER (WHERE status = 'verified') AS clicks,
+       count(*) FILTER (WHERE status <> 'verified') AS cells_left_out
+FROM app.figure_cells(:first, :last)
+WHERE kind = 'clicks'
+"""
+
+[[metric]]
+key = "views"
+name = "Views"
+definition = "Views on each day of the period, added up over the accounts and the days."
+unit = "A count."
+days = "The platform reports a day after it has ended. The day is the agency day, in America/New_York."
+basis = "Not money."
+control = "The platform itself. There is no second source, so verified means current: the snapshot was pulled after the platform stopped adjusting the day, 48 hours after it closed, or within the last 26 hours. An older snapshot of a day that may still change is stale. A value that fails the sanity check is unverified."
+sql = """
+SELECT sum(value) FILTER (WHERE status = 'verified') AS views,
+       count(*) FILTER (WHERE status <> 'verified') AS cells_left_out
+FROM app.figure_cells(:first, :last)
+WHERE kind = 'social' AND sub_key = 'views'
+"""
+
+[[metric]]
+key = "followers"
+name = "Followers"
+definition = "Followers on the last day of the period, added up over the accounts. Followers are a level and not a flow, so the days of a period are not added."
+unit = "A count."
+days = "The level at the end of the last agency day of the period."
+basis = "Not money."
+control = "As for views."
+sql = """
+SELECT sum(value) FILTER (WHERE status = 'verified') AS followers,
+       count(*) FILTER (WHERE status <> 'verified') AS cells_left_out
+FROM app.figure_cells(:first, :last)
+WHERE kind = 'social' AND sub_key = 'followers' AND day = :last
+"""
+
+[[metric]]
+key = "cadence"
+name = "Posts planned and published"
+definition = "For an account, a format and a day: how many posts the plan asks for and how many went out. From the two and from how far the posting data reaches, the console says done, due, missed or cannot confirm. Done: enough posts were seen. Due: the day is still open and the data is fresh. Missed: the day has closed and the data covers all of it. Cannot confirm: everything else. Stale data never says missed."
+unit = "Counts of posts."
+days = "A post belongs to the agency day of its published_at, in America/New_York. The plan of a day is the newest plan that started on or before it."
+basis = "Not money."
+control = "The list of posts of the platform. posts_complete_through on the account says how far that list has been read."
+sql = """
+SELECT a.id AS account_id, p.format, p.per_day AS planned, COALESCE(n.published, 0) AS published
+FROM app.accounts a
+JOIN LATERAL (
+    SELECT DISTINCT ON (pp.format) pp.format, pp.per_day
+    FROM app.posting_plans pp
+    WHERE pp.account_id = a.id AND pp.effective_from <= :day
+    ORDER BY pp.format, pp.effective_from DESC
+) p ON p.per_day > 0
+LEFT JOIN (
+    SELECT account_id, format, count(*) AS published
+    FROM app.posts WHERE day = :day GROUP BY account_id, format
+) n ON n.account_id = a.id AND n.format = p.format
+WHERE a.opened_on <= :day
+ORDER BY a.id, p.format
+"""
+
+[[metric]]
+key = "uptime"
+name = "Uptime over seven days"
+definition = "The share of checks by the outside monitor that passed in the last seven days. The pages show the number of checks beside it, because a share of three checks is not a share of six hundred."
+unit = "Percent, with two decimal places."
+days = "The last 168 hours. No day boundary."
+basis = "Not money."
+control = "The outside monitor, which runs outside the system and posts every result."
+sql = """
+SELECT round(100.0 * count(*) FILTER (WHERE ok) / NULLIF(count(*), 0), 2) AS percent,
+       count(*) AS checks
+FROM app.monitor_checks
+WHERE at > :now - INTERVAL '7 days'
+"""
+
+[[metric]]
+key = "model_spend"
+name = "Model spend of the day"
+definition = "What the calls to the model cost since the agency day began, at the published price per token. At 80 percent of the daily budget an alert opens. At the budget no more calls are made and the rules write every note."
+unit = "US cents, with six decimal places."
+days = "Since the start of the current agency day, in America/New_York."
+basis = "Not revenue. A cost."
+control = "The ledger of calls. The bill of the provider is the controlling source and is not read by the system."
+sql = """
+SELECT COALESCE(sum(cost_cents), 0) AS cents
+FROM app.model_calls
+WHERE at >= :day_start
+"""
