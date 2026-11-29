@@ -1,0 +1,61 @@
+name: backup
+
+# The free plan of the database host keeps no backup. Every night this dumps the app schema
+# together with a list of its tables, their row counts and their checksums, encrypts both
+# with BACKUP_PASSPHRASE and keeps the file as an artifact for 14 days. The weekly restore
+# workflow reads the newest one back and compares it with that list.
+#
+# The artifact of a public repository can be downloaded by anyone who is signed in. That is
+# why the file is encrypted before it leaves the runner.
+
+on:
+  schedule:
+    - cron: "23 8 * * *" # 3:23 at night in New York in winter
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  dump:
+    name: nightly backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: are the two secrets there
+        id: ready
+        run: |
+          if [ -z "$BACKUP_DATABASE_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "The repository secrets BACKUP_DATABASE_URL and BACKUP_PASSPHRASE are not both set. No backup was made." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "::warning::No backup was made: the two backup secrets are not both set."
+            echo "ok=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=yes" >> "$GITHUB_OUTPUT"
+          fi
+      # pg_dump refuses a server that is newer than itself, so the client follows the server.
+      - name: a client as new as the server
+        if: steps.ready.outputs.ok == 'yes'
+        run: |
+          major=$(psql "$BACKUP_DATABASE_URL" --no-psqlrc -At -c "SELECT current_setting('server_version_num')::int / 10000")
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq "postgresql-client-$major"
+          echo "/usr/lib/postgresql/$major/bin" >> "$GITHUB_PATH"
+      - name: dump, list and encrypt
+        if: steps.ready.outputs.ok == 'yes'
+        run: scripts/backup.sh backup | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: keep it for 14 days
+        if: steps.ready.outputs.ok == 'yes'
+        uses: actions/upload-artifact@v7
+        with:
+          name: callboard-backup
+          path: backup
+          retention-days: 14
