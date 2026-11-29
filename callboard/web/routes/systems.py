@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Response
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
 from sqlalchemy import func, select, text
 
 from callboard import __version__
@@ -19,6 +19,7 @@ from callboard.ingest.vendor import NeedsReconnect, Vendor, VendorThrottled, Ven
 from callboard.ops import audit
 from callboard.queue import jobs
 from callboard.queue.scheduler import enqueue_schedule
+from callboard.queue.worker import readable
 from callboard.trust import breaks
 from callboard.web.deps import Ctx, Db, Viewer, machine, require
 from callboard.web.errors import conflict, not_found
@@ -90,7 +91,8 @@ class RunOut(BaseModel):
     rows_read: int
     rows_written: int
     status: str
-    error: str | None
+    # Stored with the name of its kind in front. A page shows the sentence, see `readable`.
+    error: Annotated[str | None, AfterValidator(readable)]
     correlation_id: str
 
 

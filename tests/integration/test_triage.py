@@ -187,9 +187,10 @@ def test_a_wrong_number_is_taken_out_and_the_note_is_marked_for_review(stack: St
     assert [fact["text"] for fact in note["facts"]] == ["The rule integration_reconnect opened it."]
     assert note["facts_removed"] == 3 and note["status"] == "needs_review"
     assert note["removed"] == [
-        "It quotes a value that is not the stored one.",
-        "It states a number that none of its evidence holds.",
-        "It quotes a value that is not the stored one.",
+        "It quotes a value that is not the stored one. "
+        "It cited: integration:youtube.consecutive_failures.",
+        "It states a number that none of its evidence holds. It cited: integration:youtube.state.",
+        "It quotes a value that is not the stored one. It cited: integration:tiktok.state.",
     ]
     assert "99" not in json.dumps(note["facts"])
 
@@ -573,3 +574,27 @@ def test_an_action_is_no_longer_offered_once_its_alert_has_resolved(stack: Stack
     # Saying no is still possible. It closes the question.
     declined = stack.console.post(path, json={**answer, "decision": "decline"}, headers=ORIGIN)
     assert declined.status_code == 200 and declined.json()["action_state"] == "declined"
+
+
+def test_a_run_that_gave_up_keeps_its_kind_for_the_evidence_and_shows_people_its_sentence(
+    stack: Stack,
+) -> None:
+    """A fix of the same evening stored the sentence of a job that gave up without the name
+    of its error, so that a person could read it. The evidence the model is given takes the
+    kind of an error from that first word. It then said other, and for one sentence it took
+    the name of a vendor for the kind."""
+    break_youtube(stack)  # the pull was refused and gave up
+    with stack.ctx.sessions() as db:
+        run = db.scalars(
+            select(m.JobRun)
+            .where(m.JobRun.job_type == "pull_posts", m.JobRun.status == "failed")
+            .order_by(m.JobRun.id.desc())
+        ).first()
+        assert run is not None
+        seen = evidence.read(db, "run", str(run.id))
+    assert seen[f"run:{run.id}.error_class"] == "GiveUp"
+    failed = stack.console.get("/api/systems/runs", params={"status": "failed"}).json()
+    shown = next(row for row in failed if row["id"] == run.id)
+    assert shown["error"] == "YouTube refused the stored credentials."
+    overview = stack.console.get("/api/systems").json()["runs"]
+    assert "GiveUp" not in json.dumps([row["error"] for row in overview])

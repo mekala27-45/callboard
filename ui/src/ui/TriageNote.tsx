@@ -71,6 +71,13 @@ export function TriageNoteCard({
           </span>
         )}
       </p>
+      {note.removed.length > 0 && (
+        <ul className="muted" aria-label="Why statements were taken out">
+          {note.removed.map((why, index) => (
+            <li key={`${index}-${why}`}>{why}</li>
+          ))}
+        </ul>
+      )}
       {cut && (
         <p className="callout callout--unverified">
           <span>Note</span>

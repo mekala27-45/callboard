@@ -148,10 +148,10 @@ def test_giving_up_and_a_missing_handler_end_the_job_without_retries(
     assert job(ctx, first).status == "done" and "reconnected" in (job(ctx, first).last_error or "")
     assert job(ctx, second).status == "done"
     assert [r.status for r in runs(ctx)] == ["failed", "failed"]
-    # A job that gives up says why in a sentence of ours. A person reads it as it was written.
+    # The first word of a stored error is the name of its kind, also for a job that gave up.
     assert sorted(r.error or "" for r in runs(ctx)) == [
-        "No handler is registered for nobody_handles_this.",
-        "instagram needs to be reconnected",
+        "GiveUp: No handler is registered for nobody_handles_this.",
+        "GiveUp: instagram needs to be reconnected",
     ]
 
 
