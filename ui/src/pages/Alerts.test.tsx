@@ -170,6 +170,7 @@ const NOTE: TriageNote = {
   action_refused: null,
   action_state: "proposed",
   action_result: null,
+  alert_state: "open",
   note_hash: "9f2c1a",
   decision: null,
   outcome: null,
@@ -215,6 +216,18 @@ describe("the first note on an alert", () => {
     expect(await screen.findByText(/Approved: ask the owner to reconnect/)).toBeVisible();
     const sent = calls.find((call) => call.path === "/api/triage/3/decision");
     expect(sent?.body).toEqual({ decision: "approve", note_hash: "9f2c1a" });
+  });
+
+  it("offers no action for an alert that has resolved by itself", async () => {
+    const late: TriageNote = { ...NOTE, alert_state: "resolved" };
+    serve({ "GET /api/alerts": [ALERT], "GET /api/triage": [late] });
+    renderApp("/alerts");
+    const note = within(await screen.findByRole("article", { name: ALERT.title }));
+    expect(
+      note.getByText("The alert resolved before anyone answered. Nothing is left to approve."),
+    ).toBeVisible();
+    expect(note.queryByRole("button", { name: /Approve/ })).not.toBeInTheDocument();
+    expect(note.queryByRole("button", { name: "Decline" })).not.toBeInTheDocument();
   });
 
   it("says when statements were taken out and when a line from a log was cut", async () => {

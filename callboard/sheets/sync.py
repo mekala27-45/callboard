@@ -12,7 +12,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from callboard.db import models as m
@@ -193,8 +193,16 @@ def differences(written: dict[str, list[list[Any]]], found: Tabs) -> list[dict[s
     return out
 
 
+def one_at_a_time(db: Session) -> None:
+    """The sync and the read back share one sheet and one row of state. Whichever starts
+    second waits here until the first has finished. Without it a read back could compare a
+    sheet that is half written, or put back a state that the sync has just replaced."""
+    db.execute(text("SELECT pg_advisory_xact_lock(hashtext('callboard:sheet'))"))
+
+
 @handler("sync_sheet")
 def sync_sheet(run: Run) -> None:
+    one_at_a_time(run.db)
     now = run.now()
     tabs, first, last = build_tabs(run.db, now)
     backend = backend_for(run)
@@ -226,7 +234,19 @@ def sync_sheet(run: Run) -> None:
 
 @handler("check_sheet")
 def check_sheet(run: Run) -> None:
+    one_at_a_time(run.db)
     now = run.now()
+    # A person can press Write and then Read back within a second, and a worker may take
+    # the read back first. What they asked for is a read back of the sheet as the write
+    # leaves it, so this waits for a write that is queued or running.
+    writing = run.db.scalar(
+        select(func.min(m.Job.run_after)).where(
+            m.Job.type == "sync_sheet", m.Job.status.in_(("queued", "running"))
+        )
+    )
+    if writing is not None:
+        wait = max(timedelta(seconds=10), writing - now + timedelta(seconds=5))
+        raise RetryLater(wait, "The sheet is being written. The read back runs after it.")
     state = get_state(run.db, STATE_KEY) or {}
     written = state.get("written")
     if not isinstance(written, dict) or not written:

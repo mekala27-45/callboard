@@ -18,6 +18,8 @@ const ACTION_STATE: Record<string, string> = {
   failed: "It ran and could not be done.",
   declined: "Declined. It did not run.",
 };
+// The action was proposed for a condition that is gone. It is no longer offered.
+const LAPSED = "The alert resolved before anyone answered. Nothing is left to approve.";
 
 /** The first note on an alert. Every fact shows the stored values it rests on. */
 export function TriageNoteCard({
@@ -52,6 +54,7 @@ export function TriageNoteCard({
     },
   });
   const cut = note.flags.includes("instruction_in_data");
+  const lapsed = note.action_state === "proposed" && note.alert_state === "resolved";
 
   return (
     <article className="triage" aria-labelledby={heading} id={`note-${note.alert_id}`}>
@@ -117,7 +120,8 @@ export function TriageNoteCard({
           <strong>{note.action_words}</strong>
           {note.action_target !== null && <span className="mono"> {note.action_target}</span>}
           <span className="cell__sub">
-            {note.action_refused ?? ACTION_STATE[note.action_state] ?? note.action_state}
+            {note.action_refused ??
+              (lapsed ? LAPSED : (ACTION_STATE[note.action_state] ?? note.action_state))}
             {note.decision !== null &&
               ` ${note.decision.decision === "approved" ? "Approved" : "Declined"} by ${note.decision.by}, ${formatTime(note.decision.at)}.`}
           </span>
@@ -136,7 +140,7 @@ export function TriageNoteCard({
         )}
       </dl>
 
-      {note.action_state === "proposed" && mayAnswer && (
+      {note.action_state === "proposed" && !lapsed && mayAnswer && (
         <p className="form__actions">
           <button
             type="button"
@@ -156,7 +160,7 @@ export function TriageNoteCard({
           </button>
         </p>
       )}
-      {note.action_state === "proposed" && !mayAnswer && (
+      {note.action_state === "proposed" && !lapsed && !mayAnswer && (
         <p className="muted">An operations manager or an admin answers this.</p>
       )}
     </article>

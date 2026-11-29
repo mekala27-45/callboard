@@ -2492,6 +2492,10 @@
             "title": "Alert Id",
             "type": "integer"
           },
+          "alert_state": {
+            "title": "Alert State",
+            "type": "string"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -2627,6 +2631,7 @@
           "action_refused",
           "action_state",
           "action_result",
+          "alert_state",
           "note_hash",
           "decision",
           "outcome",

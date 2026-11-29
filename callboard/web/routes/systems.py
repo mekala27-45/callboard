@@ -233,8 +233,12 @@ def _uptime(db: Db, now: datetime) -> Uptime:
     )
 
 
-def _run(row: m.JobRun) -> RunOut:
-    return RunOut.model_validate(row, from_attributes=True)
+def _run(row: m.JobRun, in_flight: set[int]) -> RunOut:
+    """A run that is still going on says so. Its row is opened as failed, see the worker."""
+    out = RunOut.model_validate(row, from_attributes=True)
+    if row.id in in_flight:
+        return out.model_copy(update={"status": "running", "error": None})
+    return out
 
 
 @router.get("/systems", response_model=Systems)
@@ -281,6 +285,7 @@ def systems(
         ),
         {"since": now - timedelta(hours=24)},
     ).all()
+    in_flight = jobs.runs_in_flight(db, now)
     dead_jobs = db.execute(
         text(
             """
@@ -347,7 +352,8 @@ def systems(
         ],
         dead_jobs=[RunOut.model_validate(row, from_attributes=True) for row in dead_jobs],
         runs=[
-            _run(row) for row in db.scalars(select(m.JobRun).order_by(m.JobRun.id.desc()).limit(40))
+            _run(row, in_flight)
+            for row in db.scalars(select(m.JobRun).order_by(m.JobRun.id.desc()).limit(40))
         ],
         registry=[
             RegistryRow(
@@ -373,6 +379,7 @@ def systems(
 
 @router.get("/systems/runs", response_model=list[RunOut])
 def runs(
+    ctx: Ctx,
     db: Db,
     _viewer: Annotated[Viewer, Depends(require(Action.VIEW_SYSTEMS))],
     job_type: str | None = None,
@@ -383,8 +390,12 @@ def runs(
     if job_type:
         query = query.where(m.JobRun.job_type == job_type)
     if status:
-        query = query.where(m.JobRun.status == status)
-    return [_run(row) for row in db.scalars(query)]
+        # A run in flight is stored as failed until it ends, so it is read with the failed
+        # ones and then shown under its own word.
+        query = query.where(m.JobRun.status == ("failed" if status == "running" else status))
+    in_flight = jobs.runs_in_flight(db, ctx.clock.now())
+    found = [_run(row, in_flight) for row in db.scalars(query)]
+    return [run for run in found if not status or run.status == status]
 
 
 @router.get("/systems/audit", response_model=list[AuditOut])

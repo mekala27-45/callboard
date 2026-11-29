@@ -15,6 +15,7 @@ from callboard.ai.provider import key_is_real, spent_today
 from callboard.db import models as m
 from callboard.domain.days import day_start, local_day
 from callboard.domain.permissions import Action
+from callboard.domain.terms import AlertState
 from callboard.domain.triage import ACTION_WORDS, ActionKind, ActionState, Decision
 from callboard.ops import audit
 from callboard.queue import jobs
@@ -71,6 +72,8 @@ class NoteOut(BaseModel):
     action_refused: str | None
     action_state: str
     action_result: str | None
+    # The state of the alert the note is about. An action is not offered for a resolved one.
+    alert_state: str
     note_hash: str
     decision: DecisionOut | None
     outcome: str | None
@@ -144,6 +147,7 @@ def _out(db: Db, note: m.TriageNote) -> NoteOut:
         action_refused=body.get("action_refused"),
         action_state=note.action_state,
         action_result=note.action_result,
+        alert_state=db.get_one(m.Alert, note.alert_id).state,
         note_hash=note.note_hash,
         decision=DecisionOut(decision=answer[0].decision, by=answer[1], at=answer[0].decided_at)
         if answer
@@ -197,6 +201,11 @@ def decide(
         raise conflict("This note has no action waiting for an answer.")
     if answer.note_hash != note.note_hash:
         raise conflict("The note changed after you read it. Read it again before you answer.")
+    resolved = db.get_one(m.Alert, note.alert_id).state == AlertState.RESOLVED
+    if resolved and answer.decision == "approve":
+        # The action was proposed for a condition that is gone. Pausing an integration or
+        # replaying a delivery for an alert that has cleared would be acting on old news.
+        raise conflict("The alert has resolved. There is nothing left to approve.")
     now = ctx.clock.now()
     decision = Decision.APPROVED if answer.decision == "approve" else Decision.DECLINED
     db.add(

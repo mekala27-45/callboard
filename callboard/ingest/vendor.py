@@ -10,7 +10,7 @@ from sqlalchemy import select
 
 from callboard.context import Context
 from callboard.db import models as m
-from callboard.domain.terms import IntegrationState
+from callboard.domain.terms import IntegrationState, proper
 from callboard.ingest import integrations
 from callboard.ingest.payloads import TokenGrant, guard
 from callboard.ingest.vault import VaultError, seal, unseal
@@ -62,7 +62,7 @@ class Vendor:
                 integrations.note_reconnect_needed(
                     self.ctx, self.kind, "The vendor refused a fresh token."
                 )
-                raise NeedsReconnect(f"{self.kind} refused a fresh token.")
+                raise NeedsReconnect(f"{proper(self.kind)} refused a fresh token.")
         self._raise_for(response)
         return response
 
@@ -76,7 +76,10 @@ class Vendor:
             state, cipher, expires_at = row.state, row.token_cipher, row.token_expires_at
         if state in (IntegrationState.NEEDS_RECONNECT, IntegrationState.PAUSED):
             # Do not keep knocking on a door that was closed on us.
-            raise NeedsReconnect(f"{self.kind} is {state.replace('_', ' ')}.")
+            waits_for = (
+                "needs to be reconnected" if state != IntegrationState.PAUSED else "is paused"
+            )
+            raise NeedsReconnect(f"{proper(self.kind)} {waits_for}.")
         if cipher and expires_at and expires_at > now + TOKEN_MARGIN:
             try:
                 self._token = unseal(self.ctx.settings.secret_key, cipher)
@@ -95,7 +98,9 @@ class Vendor:
         except VaultError as exc:
             reason = "The stored credentials cannot be opened. SECRET_KEY has probably changed."
             integrations.note_reconnect_needed(self.ctx, self.kind, reason)
-            raise NeedsReconnect(f"{self.kind}: the stored credentials cannot be opened.") from exc
+            raise NeedsReconnect(
+                f"{proper(self.kind)}: the stored credentials cannot be opened."
+            ) from exc
         try:
             response = self.ctx.upstream.post(
                 "/oauth/token",
@@ -114,7 +119,7 @@ class Vendor:
             integrations.note_reconnect_needed(
                 self.ctx, self.kind, "The vendor refused the stored credentials."
             )
-            raise NeedsReconnect(f"{self.kind} refused the stored credentials.")
+            raise NeedsReconnect(f"{proper(self.kind)} refused the stored credentials.")
         self._raise_for(response)
         grant = guard(TokenGrant, response.json(), f"{self.kind} token grant")
         self._token = grant.access_token

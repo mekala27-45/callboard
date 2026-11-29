@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import io
+import threading
 from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -19,6 +20,7 @@ from callboard.db.state import get_state
 from callboard.domain.days import local_day
 from callboard.ops import alerts
 from callboard.queue import jobs
+from callboard.queue.worker import UNFINISHED
 from callboard.sheets import sync as sheet_sync
 from callboard.trust.sweep import sweep
 from tests.support import ORIGIN, Stack, sign_in
@@ -317,3 +319,109 @@ def test_the_reliability_summary_counts_what_failed_and_how_long_people_took(
     assert failed.get("pull_posts", 0) >= 1
     sign_in(stack.console, "finance")
     assert stack.console.get("/api/reports/reliability").status_code == 403
+
+
+def test_a_read_back_asked_for_while_a_write_waits_runs_after_the_write(
+    stack: Stack, sheet: Path
+) -> None:
+    """Seen in a red check. Write the sheet now and Read it back now were pressed a second
+    apart, the two jobs ran side by side, the read back ended first, and the write then
+    wiped its result. The page said not read back yet, for good."""
+    stack.settle()
+    run_job(stack, "sync_sheet")
+    first = sheet_state(stack)["written_at"]
+    stack.clock.advance(MINUTE)
+    now = stack.clock.now()
+    with stack.ctx.sessions.begin() as db:  # the worker takes the read back before the write
+        jobs.enqueue(db, type="check_sheet", now=now)
+        jobs.enqueue(db, type="sync_sheet", now=now, run_after=now + timedelta(seconds=1))
+    stack.worker.drain()
+    state = sheet_state(stack)
+    assert (state["written_at"], state["checked_at"]) == (first, None)  # it read nothing back
+    with stack.ctx.sessions() as db:
+        waited = db.scalars(
+            select(m.JobRun).where(m.JobRun.job_type == "check_sheet").order_by(m.JobRun.id.desc())
+        ).first()
+    assert waited is not None and waited.status == "deferred"
+    assert waited.error == "The sheet is being written. The read back runs after it."
+
+    stack.advance(timedelta(seconds=30), step=timedelta(seconds=5))
+    state = sheet_state(stack)
+    assert state["written_at"] > first  # the write ran
+    assert state["checked_at"] is not None and state["checked_at"] > state["written_at"]
+    assert state["difference_count"] == 0
+
+
+def test_the_read_back_waits_while_the_sheet_is_being_written(stack: Stack, sheet: Path) -> None:
+    stack.settle()
+    run_job(stack, "sync_sheet")
+    with stack.ctx.sessions() as writer:  # as if the sync were in the middle of its write
+        sheet_sync.one_at_a_time(writer)
+        with stack.ctx.sessions.begin() as db:
+            jobs.enqueue(db, type="check_sheet", now=stack.clock.now())
+        reader = threading.Thread(target=stack.worker.drain)
+        reader.start()
+        reader.join(timeout=1.5)
+        assert reader.is_alive()  # the read back stands at the door
+        assert sheet_state(stack)["checked_at"] is None
+        writer.rollback()  # the write is done
+    reader.join(timeout=20)
+    assert not reader.is_alive()
+    state = sheet_state(stack)
+    assert state["checked_at"] is not None and state["difference_count"] == 0
+
+
+def test_work_that_is_going_on_is_shown_as_running_and_not_counted_as_failed(
+    stack: Stack,
+) -> None:
+    """Seen by a new reader during the first load: three runs said failed, the run did not
+    finish, for a moment. All three ended well."""
+    stack.settle()
+    sign_in(stack.console, "ops_manager")
+    now = stack.clock.now()
+    with stack.ctx.sessions.begin() as db:  # a worker has taken a job and opened its run row
+        job = m.Job(
+            type="pull_metrics",
+            status="running",
+            attempts=1,
+            run_after=now,
+            lease_until=now + 2 * MINUTE,
+            leased_by="worker-1",
+            correlation_id="test",
+            created_at=now,
+        )
+        db.add(job)
+        db.flush()
+        run = m.JobRun(
+            job_id=job.id,
+            job_type="pull_metrics",
+            attempt=1,
+            started_at=now,
+            ended_at=now,
+            status="failed",
+            error=UNFINISHED,
+            correlation_id="test",
+        )
+        db.add(run)
+        db.flush()
+        run_id = run.id
+
+    def failed_metrics_runs() -> int:
+        lines = stack.console.get("/api/reports/reliability").json()["runs"]
+        return sum(line["failed"] for line in lines if line["job_type"] == "pull_metrics")
+
+    def runs(**params: str) -> dict[int, dict[str, Any]]:
+        found = stack.console.get("/api/systems/runs", params=params).json()
+        return {row["id"]: row for row in found}
+
+    shown = next(r for r in stack.console.get("/api/systems").json()["runs"] if r["id"] == run_id)
+    assert (shown["status"], shown["error"]) == ("running", None)
+    assert list(runs(status="running")) == [run_id]
+    assert run_id not in runs(status="failed")
+    before = failed_metrics_runs()
+
+    stack.clock.advance(3 * MINUTE)  # the worker died. Its lease has run out, and the row is true
+    after = runs()[run_id]
+    assert (after["status"], after["error"]) == ("failed", "The run did not finish.")
+    assert run_id in runs(status="failed") and runs(status="running") == {}
+    assert failed_metrics_runs() == before + 1

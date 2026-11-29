@@ -29,6 +29,11 @@ SCHEDULER_SECONDS = 5.0
 WORKER_THREADS = 3
 
 
+# What a run row says from the moment the work starts until it ends. If the process dies in
+# between, this is what stays, and it is then true.
+UNFINISHED = "The run did not finish."
+
+
 class RetryLater(Exception):
     """Not a failure. The vendor asked us to wait. The job goes back and keeps its attempts."""
 
@@ -138,8 +143,11 @@ class Worker:
                 retry_at = self.ctx.clock.now() + wait.delay
             except Exception as exc:
                 db.rollback()
-                status, error = RunStatus.FAILED, f"{type(exc).__name__}: {exc}"[:500]
                 final = isinstance(exc, GiveUp)
+                # A job that gives up says why in a sentence of ours. Anything else is
+                # unexpected, and the kind of error is the first thing to know about it.
+                said = str(exc) if final else f"{type(exc).__name__}: {exc}"
+                status, error = RunStatus.FAILED, said[:500]
         ended = self.ctx.clock.now()
         with self.ctx.sessions.begin() as db:
             outcome = JobStatus.DONE
@@ -185,7 +193,7 @@ class Worker:
                 started_at=started,
                 ended_at=started,
                 status=RunStatus.FAILED,
-                error="The run did not finish.",
+                error=UNFINISHED,
                 correlation_id=job.correlation_id,
             )
             db.add(record)

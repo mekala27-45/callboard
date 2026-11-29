@@ -14,6 +14,7 @@ The same image runs in three places: on a laptop, in CI and on the live host. On
 | `ENVIRONMENT` | no | A label for logs: `local`, `ci` or `live`. |
 | `PUBLIC_BASE_URL` | no | The address people use. The host sets `RENDER_EXTERNAL_URL`, which is read when this is not set. Cookies are marked secure when it starts with `https`. |
 | `PORT` | no | The port the web process listens on. The host sets it. The default is 8000. |
+| `HOST` | no | The address the web process listens on. The default is every address, which a container needs. For a run on a machine of your own, `127.0.0.1` keeps it to that machine. `.env.example` sets it. |
 | `INTERNAL_BASE_URL` | no | Where the worker finds the web process. The default is `http://127.0.0.1:PORT`, which is right for one container. |
 | `WEBHOOK_TARGET` | no | Where the simulated vendors send their webhooks. The default is the internal address. |
 | `STATIC_DIR` | no | Where the built interface is, when it is not the copy inside the image. |
