@@ -87,7 +87,7 @@ The live address is <https://callboard-8m5k.onrender.com>. Pages are named the w
 | Cloud deployment | One web service on Render, deployed by a merge after every check |
 | Job runners and scheduled pipelines | A queue and a scheduler in Postgres, and five scheduled workflows on GitHub Actions |
 | Serverless functions | Not built. A function as the front door for webhooks was planned and cut |
-| Browser automation | A browser job that downloads the statement from a portal and fails loudly when the page changes |
+| Browser automation | A browser job that downloads the statement from a portal and fails loudly when the page changes. It was run against a changed portal on the live system, and the first run found a fault in its own workflow: `docs/drills/2026-11-28-the-statement-job-against-a-changed-portal.md` |
 | Google Workspace | Partly. The sheet sync, the read back and the alert work against a workbook file. The Google backend is not built |
 | Reporting | The roll up, the scorecards, the reliability table, the morning report |
 | High volume | Two hundred accounts and about 1,800 events a day in the demo. That is not high volume, and nothing here was measured under load |
