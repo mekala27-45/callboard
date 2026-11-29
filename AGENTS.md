@@ -23,10 +23,17 @@ uv run python scripts/export_openapi.py
 cd ui && pnpm gen:api
 ```
 
+If a table, a column or a metric changed, say what it means in `docs/data-dictionary.toml` and write the dictionary again. A column without a sentence fails a test.
+
+```
+uv run python scripts/data_dictionary.py
+```
+
 ## Files you may not edit
 
 - `legacy/` after its first commit. It is a stand in for an old script and stays as it was written.
 - `docs/incidents/`, `docs/drills/` and the entries in `docs/ai-review-log.md`. They record real events. Add new entries only for things that happened.
+- `docs/data-dictionary.md` by hand. It is written from the models and from `docs/data-dictionary.toml`.
 - A migration that has been released. Write a new one. A new migration must leave the release before it working, because two releases run side by side for a minute or two during a deploy.
 - `callboard/trust/` without a test that fails before the change.
 
