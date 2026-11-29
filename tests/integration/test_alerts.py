@@ -9,8 +9,10 @@ from sqlalchemy import select
 
 from callboard.db import models as m
 from callboard.domain.days import day_start, local_day
+from callboard.ops import alerts
 from callboard.ops.alerts import CHECKS
 from callboard.ops.rules import RULES
+from callboard.queue import scheduler
 from callboard.queue.catalog import SCHEDULES
 from tests.support import ORIGIN, Stack, deliver, sale, sign_in
 
@@ -21,8 +23,18 @@ MINUTE = timedelta(minutes=1)
 
 
 def live(stack: Stack, state: str = "live") -> list[dict[str, Any]]:
-    alerts: list[dict[str, Any]] = stack.console.get("/api/alerts", params={"state": state}).json()
-    return alerts
+    found: list[dict[str, Any]] = stack.console.get("/api/alerts", params={"state": state}).json()
+    return found
+
+
+def of_rule(stack: Stack, rule: str) -> list[dict[str, Any]]:
+    return [alert for alert in live(stack) if alert["rule"] == rule]
+
+
+def check_now(stack: Stack) -> None:
+    """One pass over the rules at the current time, the way the job of every minute does it."""
+    with stack.ctx.sessions.begin() as db:
+        alerts.evaluate(db, stack.clock.now())
 
 
 def test_every_rule_has_a_check_an_owner_a_backup_and_a_runbook_on_disk(stack: Stack) -> None:
@@ -202,3 +214,161 @@ def test_history_gets_an_hour_to_load_before_its_statements_count_as_late(stack:
     yesterday = local_day(connected) - timedelta(days=1)
     assert len(stuck) == 3 and f"statement:{yesterday}" in stuck
     assert stuck[f"statement:{yesterday}"][1]["due"] == (connected + timedelta(hours=1)).isoformat()
+
+
+def test_posting_data_that_stops_arriving_raises_two_alerts_and_blames_nobody(stack: Stack) -> None:
+    stack.settle()
+    sign_in(stack.console, "ops_manager")
+    for _ in range(6):  # a fault lasts ten minutes at most, so six of them overlap
+        stack.fault("youtube", "downtime", minutes=10)
+        stack.advance(8 * MINUTE, step=4 * MINUTE)
+
+    (stale,) = of_rule(stack, "data_stale")
+    assert stale["subject"] == "posts:youtube" and stale["runbook"] == "data-stale"
+    assert stale["title"] == "Posting data for YouTube is stale"
+    assert stale["detail"]["effect"] == "Today shows cannot confirm for these accounts."
+    (missed,) = of_rule(stack, "schedule_missed")
+    assert missed["subject"] == "schedule:posts.youtube"
+    assert missed["title"] == "The schedule posts.youtube has no good run inside its window"
+    assert missed["detail"]["window_minutes"] == 30
+    today = stack.console.get("/api/today").json()
+    assert [item for item in today["cannot_confirm"] if item["platform"] == "youtube"]
+    assert not [
+        item
+        for item in today["missed"]
+        if item["platform"] == "youtube" and item["day"] == today["day"]
+    ]
+
+    stack.advance(25 * MINUTE, step=5 * MINUTE)  # the vendor is back and the next pull catches up
+    assert of_rule(stack, "data_stale") == [] and of_rule(stack, "schedule_missed") == []
+    ended = {alert["id"]: alert for alert in live(stack, "all")}
+    assert ended[stale["id"]]["resolved_by"] == "cleared by itself"
+    assert ended[missed["id"]]["resolved_by"] == "cleared by itself"
+
+
+def test_a_queue_that_falls_behind_raises_an_alert_until_it_has_caught_up(stack: Stack) -> None:
+    stack.settle()
+    sign_in(stack.console, "ops_manager")
+    stack.clock.advance(MINUTE)
+    assert scheduler.tick(stack.ctx)  # work is queued, and then no worker takes it
+    stack.clock.advance(9 * MINUTE)
+    check_now(stack)
+    assert of_rule(stack, "queue_lag") == []  # nine minutes late is inside the limit
+    stack.clock.advance(2 * MINUTE)
+    check_now(stack)
+    (alert,) = of_rule(stack, "queue_lag")
+    assert alert["subject"] == "queue" and alert["title"] == "The queue is falling behind"
+    assert alert["detail"]["jobs_overdue"] >= 1 and alert["runbook"] == "queue-lag"
+
+    stack.settle()  # the worker is back
+    stack.advance(2 * MINUTE, step=MINUTE)
+    assert of_rule(stack, "queue_lag") == []
+
+
+def test_a_job_that_failed_three_times_raises_an_alert_and_a_dead_one_shows_for_a_day(
+    stack: Stack,
+) -> None:
+    stack.settle()
+    sign_in(stack.console, "ops_manager")
+    now = stack.clock.now()
+    with stack.ctx.sessions.begin() as db:
+        job = m.Job(
+            type="pull_metrics",
+            status="queued",
+            attempts=2,
+            run_after=now + timedelta(hours=6),  # waiting for its next try
+            last_error="The vendor answered with something we could not read.",
+            correlation_id="test",
+            created_at=now,
+        )
+        db.add(job)
+        db.flush()
+        job_id = job.id
+    check_now(stack)
+    assert of_rule(stack, "job_failed") == []  # two failures are not three
+
+    with stack.ctx.sessions.begin() as db:
+        db.get_one(m.Job, job_id).attempts = 3
+    check_now(stack)
+    (alert,) = of_rule(stack, "job_failed")
+    assert alert["subject"] == f"job:{job_id}" and alert["severity"] == "high"
+    assert alert["title"] == "The job pull_metrics failed 3 times"
+    assert alert["detail"]["error"] == "The vendor answered with something we could not read."
+
+    with stack.ctx.sessions.begin() as db:  # it runs out of attempts
+        dead = db.get_one(m.Job, job_id)
+        dead.status, dead.attempts, dead.finished_at = "dead", 5, now
+    stack.clock.advance(timedelta(hours=23))
+    check_now(stack)
+    sign_in(stack.console, "ops_manager")  # the session of this morning has run out
+    (still,) = of_rule(stack, "job_failed")
+    assert still["id"] == alert["id"] and still["title"] == "The job pull_metrics failed 5 times"
+    stack.clock.advance(timedelta(hours=2))
+    check_now(stack)
+    assert of_rule(stack, "job_failed") == []
+
+
+def test_a_break_gets_half_an_hour_to_repair_itself_before_it_raises_an_alert(stack: Stack) -> None:
+    stack.settle()
+    sign_in(stack.console, "finance")
+    now = stack.clock.now()
+    yesterday = local_day(now) - timedelta(days=1)
+    with stack.ctx.sessions.begin() as db:
+        creator = db.scalars(select(m.Creator).order_by(m.Creator.id)).first()
+        assert creator is not None
+        found = m.ReconciliationBreak(
+            kind="revenue",
+            creator_id=creator.id,
+            day=yesterday,
+            sub_key="tip",
+            missing_ids=["an-event-the-statement-has"],
+            state="repair_requested",
+            opened_at=now - 29 * MINUTE,
+        )
+        db.add(found)
+        db.flush()
+        break_id, ref = found.id, creator.ref
+    check_now(stack)
+    assert of_rule(stack, "break_open") == []  # the redelivery still has time
+
+    stack.clock.advance(2 * MINUTE)
+    check_now(stack)
+    (alert,) = of_rule(stack, "break_open")
+    assert alert["subject"] == f"break:{break_id}"
+    assert alert["title"] == f"Revenue for {ref} on {yesterday} does not add up"
+    assert alert["detail"] == {
+        "break_id": break_id,
+        "day": yesterday.isoformat(),
+        "state": "repair_requested",
+        "cell": "tip",
+    }
+    assert (alert["owner"], alert["runbook"]) == ("Grace Keller", "break-open")
+
+    with stack.ctx.sessions.begin() as db:  # the event arrives and both sides agree
+        closed = db.get_one(m.ReconciliationBreak, break_id)
+        closed.state, closed.closed_at = "closed", stack.clock.now()
+    check_now(stack)
+    assert of_rule(stack, "break_open") == []
+
+
+def test_a_break_whose_repair_failed_raises_its_alert_at_once(stack: Stack) -> None:
+    stack.settle()
+    sign_in(stack.console, "finance")
+    now = stack.clock.now()
+    with stack.ctx.sessions.begin() as db:
+        creator = db.scalars(select(m.Creator).order_by(m.Creator.id)).first()
+        assert creator is not None
+        db.add(
+            m.ReconciliationBreak(
+                kind="revenue",
+                creator_id=creator.id,
+                day=local_day(now) - timedelta(days=1),
+                sub_key="renewal",
+                missing_ids=["an-event-the-vendor-lost"],
+                state="failed",
+                opened_at=now - MINUTE,
+            )
+        )
+    check_now(stack)
+    (alert,) = of_rule(stack, "break_open")
+    assert alert["detail"]["state"] == "failed" and alert["severity"] == "high"
