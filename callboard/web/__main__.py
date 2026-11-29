@@ -16,7 +16,9 @@ def main() -> None:
     uvicorn.run(
         "callboard.asgi:create_app",
         factory=True,
-        host="0.0.0.0",
+        # Every address by default, which a container needs. On a machine of your own, set
+        # HOST=127.0.0.1: in demo mode anyone who can reach the port signs in with one press.
+        host=os.environ.get("HOST") or "0.0.0.0",
         port=int(os.environ.get("PORT", "8000")),
         proxy_headers=True,
         forwarded_allow_ips="*",

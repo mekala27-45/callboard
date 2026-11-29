@@ -179,14 +179,15 @@ def test_refused_credentials_move_the_integration_to_needs_reconnect(stack: Stac
     with stack.ctx.sessions() as db:
         job = db.get(m.Job, job_id)
     assert refused.state == "needs_reconnect" and refused.token_cipher is None
-    assert last_run(stack).status == "failed" and "refused" in (last_run(stack).error or "")
+    assert last_run(stack).status == "failed"
+    assert last_run(stack).error == "YouTube refused the stored credentials."
     assert job is not None and job.status == "done"  # not retried five times
 
     # While it needs a person, the next pull does not even knock.
     only(stack, "pull_posts", "youtube", platform="youtube")
     stack.worker.drain()
     assert integration(stack, "youtube").consecutive_failures == refused.consecutive_failures
-    assert "needs reconnect" in (last_run(stack).error or "")
+    assert last_run(stack).error == "YouTube needs to be reconnected."
 
     # The fault clearing is not enough. Someone has to reconnect.
     stack.clock.advance(6 * MINUTE)

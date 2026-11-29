@@ -143,8 +143,11 @@ class Worker:
                 retry_at = self.ctx.clock.now() + wait.delay
             except Exception as exc:
                 db.rollback()
-                status, error = RunStatus.FAILED, f"{type(exc).__name__}: {exc}"[:500]
                 final = isinstance(exc, GiveUp)
+                # A job that gives up says why in a sentence of ours. Anything else is
+                # unexpected, and the kind of error is the first thing to know about it.
+                said = str(exc) if final else f"{type(exc).__name__}: {exc}"
+                status, error = RunStatus.FAILED, said[:500]
         ended = self.ctx.clock.now()
         with self.ctx.sessions.begin() as db:
             outcome = JobStatus.DONE
