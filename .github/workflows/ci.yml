@@ -51,6 +51,14 @@ jobs:
         run: uv run python scripts/export_openapi.py --check
       - name: every Python package is under an allowed licence
         run: uv run python scripts/check_licences.py --python
+      # The backup is dumped and restored with the client tools of the server's own major
+      # version. The runner ships a newer client than the postgres:16 service above.
+      - name: the Postgres client tools of the server version
+        run: |
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-16
+          /usr/lib/postgresql/16/bin/pg_dump --version
       - name: tests
         run: uv run pytest -m "not e2e and not property" --cov --cov-report=term
       # A known vulnerability in a dependency is a warning on the run, not a red build. A red

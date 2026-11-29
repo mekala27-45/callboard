@@ -31,3 +31,11 @@ On the build workspace, against the local database with ninety days of history l
 ## Tested since
 
 `tests/integration/test_backup_restore.py` runs both scripts on every build: a good round trip, a wrong passphrase, and a restore that differs from its list by one row.
+
+## What the first build found, 19:46 Eastern
+
+The round trip passed on the workspace and failed on the first build in CI. The CI runner carries client tools newer than its Postgres 16 server. The newer `pg_dump` wrote the file without complaint. The newer `pg_restore` then sent a setting, `transaction_timeout`, that a server of version 16 does not know, and the restore stopped.
+
+So a backup made with newer tools could not have been read back into the version it came from. The reverse is not promised either: the Postgres manual does not guarantee that the output of a newer `pg_dump` loads into an older version.
+
+Both scripts now ask the server for its major version and insist on client tools of that version. When those are not there, the backup is not made and the restore is not tried, and one line says which version is missing. The major version of the server is written into the backup, and a restore into an older server is refused. Three more tests cover the refusals. CI installs the client tools of its server version, the same way the two workflows do.

@@ -77,6 +77,15 @@ def restore(
     )
 
 
+def tools_of_another_version(folder: Path) -> Path:
+    """Client tools that only know how to say that they are version 99."""
+    folder.mkdir()
+    for tool in ("pg_dump", "pg_restore"):
+        (folder / tool).write_text(f'#!/bin/sh\necho "{tool} (PostgreSQL) 99.1"\n')
+        (folder / tool).chmod(0o755)
+    return folder
+
+
 def crypt(source: Path, target: Path, *, decrypt: bool) -> None:
     subprocess.run(
         ["openssl", "enc", "-aes-256-cbc", "-pbkdf2", "-iter", "200000"]
@@ -135,3 +144,83 @@ def test_a_restore_that_differs_from_its_list_says_which_tables(
     assert done.returncode == 1
     assert done.stdout.startswith(f"1 of {len(lines)} tables differ after the restore")
     assert "people|" in done.stdout
+
+
+def test_a_backup_with_client_tools_of_another_version_is_refused_in_one_line(
+    agency: Context, tmp_path: Path
+) -> None:
+    with agency.sessions() as db:
+        server = db.execute(text("SELECT current_setting('server_version_num')::int / 10000"))
+        major = server.scalar()
+    done = subprocess.run(
+        [str(SCRIPTS / "backup.sh"), str(tmp_path / "out")],
+        env={
+            **os.environ,
+            "BACKUP_DATABASE_URL": plain(agency.settings.database_url),
+            "BACKUP_PASSPHRASE": PASSPHRASE,
+            "PG_BIN": str(tools_of_another_version(tmp_path / "bin")),
+        },
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 2
+    assert done.stdout == ""
+    assert done.stderr == (
+        f"No backup was made: pg_dump is version 99 and the server is version {major}. "
+        f"Install the Postgres client tools of version {major}, or name their folder in PG_BIN.\n"
+    )
+    assert not (tmp_path / "out").exists()
+
+
+def test_a_restore_with_client_tools_of_another_version_is_not_tried_and_says_so(
+    agency: Context, empty_database: str, tmp_path: Path
+) -> None:
+    file = backup(agency, tmp_path)
+    done = subprocess.run(
+        [str(SCRIPTS / "restore_check.sh"), str(file), str(tmp_path / "result.txt")],
+        env={
+            **os.environ,
+            "BACKUP_PASSPHRASE": PASSPHRASE,
+            "RESTORE_DATABASE_URL": empty_database,
+            "PG_BIN": str(tools_of_another_version(tmp_path / "bin")),
+        },
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 2
+    said = (tmp_path / "result.txt").read_text()
+    assert said.startswith("The restore was not tried: pg_restore is version 99 and the server")
+    assert done.stdout == said
+    restored = make_engine(empty_database.replace("postgresql://", "postgresql+psycopg://", 1))
+    with restored.connect() as connection:
+        tables = connection.execute(
+            text("SELECT count(*) FROM pg_tables WHERE schemaname = 'app'")
+        ).scalar()
+    restored.dispose()
+    assert tables == 0  # nothing was written into the database
+
+
+def test_a_backup_from_a_newer_server_is_not_restored_into_an_older_one(
+    agency: Context, empty_database: str, tmp_path: Path
+) -> None:
+    file = backup(agency, tmp_path)
+    opened = tmp_path / "opened"
+    opened.mkdir()
+    crypt(file, opened / "backup.tar", decrypt=True)
+    with tarfile.open(opened / "backup.tar") as archive:
+        archive.extractall(opened, filter="data")
+    made_on = int((opened / "server-major.txt").read_text())
+    (opened / "server-major.txt").write_text(f"{made_on + 1}\n")  # as if the host had moved on
+    with tarfile.open(opened / "again.tar", "w") as archive:
+        for name in ("app.dump", "manifest.txt", "server-major.txt"):
+            archive.add(opened / name, arcname=name)
+    crypt(opened / "again.tar", file, decrypt=False)
+
+    done = restore(file, empty_database)
+    assert done.returncode == 2
+    assert done.stdout == (
+        f"The restore was not tried: the backup was made on Postgres {made_on + 1} and this "
+        f"server is Postgres {made_on}. Restore into a server of version {made_on + 1} or newer.\n"
+    )

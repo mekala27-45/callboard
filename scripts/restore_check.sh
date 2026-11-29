@@ -8,8 +8,13 @@
 #   RESTORE_DATABASE_URL   an empty database to restore into
 #   usage: scripts/restore_check.sh <backup file> [result file]
 #
-# Ends with 0 when every table matches. Writes one line a person can read to the result file.
+# Ends with 0 when every table matches, with 1 when a table differs, and with 2 when the
+# restore could not be tried. Writes one line a person can read to the result file.
+#
+# Needs pg_restore of the same major version as the server it restores into, and a server
+# at least as new as the one the backup came from. scripts/pg_tools.sh says why.
 set -euo pipefail
+. "$(dirname "$0")/pg_tools.sh"
 
 file="${1:?give the backup file}"
 result="${2:-/dev/null}"
@@ -23,6 +28,17 @@ started="$(date +%s)"
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:BACKUP_PASSPHRASE \
   -in "$file" -out "$work/backup.tar"
 tar -C "$work" -xf "$work/backup.tar"
+
+cannot() { # one line to the result file and to the reader, and out
+  echo "The restore was not tried: $1" | tee "$result"
+  exit 2
+}
+major="$(server_major "$RESTORE_DATABASE_URL")"
+use_tools_of "$major" pg_restore || cannot "$TOOLS_PROBLEM"
+made_on="$(cat "$work/server-major.txt" 2>/dev/null || echo "$major")"
+if [ "$made_on" -gt "$major" ]; then
+  cannot "the backup was made on Postgres $made_on and this server is Postgres $major. Restore into a server of version $made_on or newer."
+fi
 
 # The dump holds the app schema only. Its text search indexes need this extension.
 psql "$RESTORE_DATABASE_URL" --no-psqlrc --quiet --set ON_ERROR_STOP=1 \

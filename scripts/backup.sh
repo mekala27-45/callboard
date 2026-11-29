@@ -11,12 +11,17 @@
 #   BACKUP_PASSPHRASE     encrypts the file. Never printed.
 #   usage: scripts/backup.sh <output folder>
 #
-# pg_dump has to be at least as new as the server.
+# Needs pg_dump of the same major version as the server. scripts/pg_tools.sh says why and
+# where it looks. Ends with 2 and one line when it is not there.
 set -euo pipefail
+. "$(dirname "$0")/pg_tools.sh"
 
 out="${1:?give an output folder}"
 : "${BACKUP_DATABASE_URL:?set BACKUP_DATABASE_URL}"
 : "${BACKUP_PASSPHRASE:?set BACKUP_PASSPHRASE}"
+
+major="$(server_major "$BACKUP_DATABASE_URL")"
+use_tools_of "$major" pg_dump || { echo "No backup was made: $TOOLS_PROBLEM" >&2; exit 2; }
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -40,14 +45,15 @@ FROM pg_tables WHERE schemaname = 'app' ORDER BY tablename \gexec
 COMMIT;
 SQL
 
-# The restore needs a server at least this new. The number is no secret.
-psql "$BACKUP_DATABASE_URL" --no-psqlrc --quiet --tuples-only --no-align \
-  -c "SELECT current_setting('server_version_num')::int / 10000" > "$out/server-major.txt"
+# The restore needs a server at least this new. The number is no secret. It goes into the
+# file for the restore check, and beside it for whoever has to prepare that server.
+echo "$major" > "$work/server-major.txt"
+echo "$major" > "$out/server-major.txt"
 
 tables="$(wc -l < "$work/manifest.txt" | tr -d ' ')"
 rows="$(awk -F'|' '{ sum += $2 } END { print sum + 0 }' "$work/manifest.txt")"
 stamp="$(date -u +%Y-%m-%dT%H%MZ)"
-tar -C "$work" -cf "$work/backup.tar" app.dump manifest.txt
+tar -C "$work" -cf "$work/backup.tar" app.dump manifest.txt server-major.txt
 openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:BACKUP_PASSPHRASE \
   -in "$work/backup.tar" -out "$out/callboard-backup-$stamp.tar.enc"
 echo "backup: $tables tables, $rows rows, $(du -k "$out/callboard-backup-$stamp.tar.enc" | cut -f1) kB encrypted, callboard-backup-$stamp.tar.enc"
