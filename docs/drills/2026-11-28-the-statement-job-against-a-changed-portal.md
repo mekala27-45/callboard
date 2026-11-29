@@ -65,3 +65,8 @@ The same drill at 22:33, on the release of 22:29 that holds the three fixes.
 ## Not tested
 
 A nightly backup that fails on GitHub. It would need a broken secret on the live repository. The two step bodies were run by hand the way the runner starts them, with a script that fails: before the change the backup step ended with 0, after it with 1.
+
+## Since
+
+The Drills page of the live site holds the completion under The portal of a vendor changes overnight: 4 minutes, entered at 22:45 as the demo admin. The drill A vendor refuses our token, run three times this evening, is entered there too.
+

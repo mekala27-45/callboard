@@ -186,7 +186,7 @@ An outside monitor, a GitHub Actions workflow, runs the smoke test against the l
 | The model, stopped by its budget of 50 cents a day | 15 at the very most |
 | Total | 7, and what the model uses |
 
-The first note the model wrote cost 0.17 cents. The free database plan has no automatic backup, which is why the nightly workflow exists.
+The first note the model wrote cost 0.17 cents. By 22:43 on the first day it had written six notes in 28 calls, for 1.24 cents. The free database plan has no automatic backup, which is why the nightly workflow exists.
 
 ## What is not built
 
