@@ -198,6 +198,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/drills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Drills */
+        get: operations["drills_api_drills_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/drills/{key}/completions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete */
+        post: operations["complete_api_drills__key__completions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exports/morning-report": {
         parameters: {
             query?: never;
@@ -347,6 +381,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ops/drill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete By Machine
+         * @description A drill that a workflow ran, such as the weekly restore.
+         */
+        post: operations["complete_by_machine_api_ops_drill_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ops/monitor": {
         parameters: {
             query?: never;
@@ -361,6 +415,40 @@ export interface paths {
          * @description The outside monitor posts every result here, so uptime on the Systems page is real.
          */
         post: operations["monitor_report_api_ops_monitor_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ops/statement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload Statement */
+        post: operations["upload_statement_api_ops_statement_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ops/statement-job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report Statement Job */
+        post: operations["report_statement_job_api_ops_statement_job_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1183,6 +1271,31 @@ export interface components {
             /** Subject */
             subject: string;
         };
+        /** Completion */
+        Completion: {
+            /** Minutes */
+            minutes: number;
+            /** Note */
+            note: string;
+        };
+        /** CompletionOut */
+        CompletionOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** By */
+            by: string;
+            /** Id */
+            id: number;
+            /** Minutes */
+            minutes: number;
+            /** Note */
+            note: string;
+            /** Passed */
+            passed: boolean;
+        };
         /** CoverageGap */
         CoverageGap: {
             /** Account Id */
@@ -1324,6 +1437,30 @@ export interface components {
             /** Ok */
             ok: boolean;
         };
+        /** DrillOut */
+        DrillOut: {
+            /** Completions */
+            completions: components["schemas"]["CompletionOut"][];
+            /** Expect */
+            expect: string[];
+            fault: components["schemas"]["FaultOut"] | null;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Recover */
+            recover: string[];
+            /** Resend */
+            resend: number;
+            /** Runbook */
+            runbook: string | null;
+            /** Steps */
+            steps: string[];
+            /** Teaches */
+            teaches: string;
+            /** Times Completed */
+            times_completed: number;
+        };
         /** ErrorBody */
         ErrorBody: {
             /** Code */
@@ -1358,6 +1495,17 @@ export interface components {
             evidence: components["schemas"]["Evidence"][];
             /** Text */
             text: string;
+        };
+        /** FaultOut */
+        FaultOut: {
+            /** Integration */
+            integration: string;
+            /** Kind */
+            kind: string;
+            /** Minutes */
+            minutes: number;
+            /** Strength */
+            strength: number;
         };
         /** Figure */
         Figure: {
@@ -1565,6 +1713,17 @@ export interface components {
             throttled_until: string | null;
             /** Token Expires At */
             token_expires_at: string | null;
+        };
+        /** MachineCompletion */
+        MachineCompletion: {
+            /** Drill */
+            drill: string;
+            /** Minutes */
+            minutes: number;
+            /** Note */
+            note: string;
+            /** Passed */
+            passed: boolean;
         };
         /** Me */
         Me: {
@@ -1949,6 +2108,22 @@ export interface components {
              */
             until: string;
         };
+        /** Report */
+        Report: {
+            /** Day */
+            day?: string | null;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Ok */
+            ok: boolean;
+            /** Rows */
+            rows?: number | null;
+            /** Step */
+            step: string;
+        };
         /** RunLine */
         RunLine: {
             /** Deferred */
@@ -2247,6 +2422,16 @@ export interface components {
             net: components["schemas"]["Figure"];
             /** Type */
             type: string;
+        };
+        /** Upload */
+        Upload: {
+            /** Body */
+            body: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
         };
         /** Uptime */
         Uptime: {
@@ -2886,6 +3071,106 @@ export interface operations {
             };
         };
     };
+    drills_api_drills_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DrillOut"][];
+                };
+            };
+            /** @description Some fields need another look. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Refused, with a code and a message. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Failed on our side. Quote the request id. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    complete_api_drills__key__completions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Completion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompletionOut"];
+                };
+            };
+            /** @description Some fields need another look. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Refused, with a code and a message. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Failed on our side. Quote the request id. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     morning_report_file_api_exports_morning_report_get: {
         parameters: {
             query?: never;
@@ -3338,6 +3623,57 @@ export interface operations {
             };
         };
     };
+    complete_by_machine_api_ops_drill_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MachineCompletion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompletionOut"];
+                };
+            };
+            /** @description Some fields need another look. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Refused, with a code and a message. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Failed on our side. Quote the request id. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     monitor_report_api_ops_monitor_post: {
         parameters: {
             query?: never;
@@ -3348,6 +3684,108 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["MonitorReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Done"];
+                };
+            };
+            /** @description Some fields need another look. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Refused, with a code and a message. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Failed on our side. Quote the request id. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    upload_statement_api_ops_statement_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Upload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Done"];
+                };
+            };
+            /** @description Some fields need another look. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Refused, with a code and a message. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Failed on our side. Quote the request id. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    report_statement_job_api_ops_statement_job_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Report"];
             };
         };
         responses: {

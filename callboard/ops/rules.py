@@ -123,6 +123,16 @@ RULES: tuple[RuleSpec, ...] = (
         backup=Role.OPS_MANAGER,
     ),
     RuleSpec(
+        key="statement_job_failed",
+        name="The statement job failed",
+        description="The browser job that downloads the statement from the vendor portal "
+        "failed or has stopped reporting. No file was handed in.",
+        severity=Severity.MEDIUM,
+        owner=Role.OPS_MANAGER,
+        backup=Role.ADMIN,
+        threshold={"silent_hours": 26},
+    ),
+    RuleSpec(
         key="model_spend",
         name="Model spend is near the budget for today",
         description="Calls to the model have used most of the daily budget. At the budget "

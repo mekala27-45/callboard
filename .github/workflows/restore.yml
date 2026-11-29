@@ -1,0 +1,87 @@
+name: restore
+
+# A backup that was never read back is a hope. Every week this takes the newest nightly
+# backup, restores it into a Postgres on the runner, and compares every table with the list
+# that was written beside the dump: row count and checksum. It records the minutes and posts
+# the result to the console, where the Drills page shows it.
+#
+# The restore never touches the live database.
+
+on:
+  schedule:
+    - cron: "41 9 * * 0" # Sunday, 4:41 at night in New York in winter
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  # The public address of the live service. It is not a secret.
+  LIVE_URL: "https://callboard-8m5k.onrender.com"
+
+concurrency:
+  group: restore
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: weekly restore
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: fetch the newest backup
+        id: newest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh run list --workflow backup.yml --status success --limit 10 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -n "$run" ] && gh run download "$run" --name callboard-backup --dir backup; then
+            echo "found=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "There is no backup to restore. The backup workflow has not kept one in the last 14 days." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "::warning::There is no backup to restore."
+            echo "found=no" >> "$GITHUB_OUTPUT"
+          fi
+      - name: a server and a client of the same version as the backup
+        if: steps.newest.outputs.found == 'yes'
+        run: |
+          major=$(cat backup/server-major.txt)
+          docker run -d --name restore -e POSTGRES_PASSWORD=restore -p 54329:5432 "postgres:$major"
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq "postgresql-client-$major"
+          echo "/usr/lib/postgresql/$major/bin" >> "$GITHUB_PATH"
+          for _ in $(seq 1 30); do
+            docker exec restore pg_isready -U postgres -q && break
+            sleep 2
+          done
+      - name: restore and compare
+        id: restore
+        if: steps.newest.outputs.found == 'yes'
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          RESTORE_DATABASE_URL: postgresql://postgres:restore@127.0.0.1:54329/postgres
+        run: |
+          started=$(date +%s)
+          if scripts/restore_check.sh backup/*.tar.enc result.txt; then passed=true; else passed=false; fi
+          test -f result.txt || echo "The backup could not be decrypted or restored." > result.txt
+          minutes=$(( ( $(date +%s) - started + 59 ) / 60 ))
+          echo "passed=$passed" >> "$GITHUB_OUTPUT"
+          echo "minutes=$(( minutes < 1 ? 1 : minutes ))" >> "$GITHUB_OUTPUT"
+          { echo '### Weekly restore'; echo; cat result.txt; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$passed" = false ]; then echo "::error::The restore did not match its backup."; fi
+      - name: record the drill in the console
+        if: steps.newest.outputs.found == 'yes'
+        env:
+          MACHINE_TOKEN: ${{ secrets.MACHINE_TOKEN }}
+        run: |
+          body=$(jq -n --arg note "$(cat result.txt)" \
+            --argjson passed "${{ steps.restore.outputs.passed }}" \
+            --argjson minutes "${{ steps.restore.outputs.minutes }}" \
+            '{drill: "restore", minutes: $minutes, passed: $passed, note: $note}')
+          curl -fsS -X POST "$LIVE_URL/api/ops/drill" \
+            -H "Authorization: Bearer $MACHINE_TOKEN" -H "Content-Type: application/json" \
+            -d "$body" > /dev/null
+          echo "Recorded on the Drills page."

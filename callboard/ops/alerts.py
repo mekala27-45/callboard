@@ -280,6 +280,29 @@ def _sheet_drift(db: Session, _threshold: dict[str, Any], _now: datetime) -> Fir
     }
 
 
+def _statement_job_failed(db: Session, threshold: dict[str, Any], now: datetime) -> Firing:
+    state = get_state(db, "statement_job")
+    if not state:
+        return {}  # the job has never reported, so there is nothing to compare with
+    at = datetime.fromisoformat(str(state["at"]))
+    if not state.get("ok"):
+        return {
+            "statement_job": (
+                f"The statement job failed at the step: {state.get('step')}",
+                {"step": state.get("step"), "detail": state.get("detail"), "at": state["at"]},
+            )
+        }
+    silent = timedelta(hours=int(threshold.get("silent_hours", 26)))
+    if now - at > silent:
+        return {
+            "statement_job": (
+                "The statement job has not reported for more than a day",
+                {"last_report": state["at"]},
+            )
+        }
+    return {}
+
+
 def _model_spend(db: Session, threshold: dict[str, Any], now: datetime) -> Firing:
     state = get_state(db, "model_spend") or {}
     if state.get("day") != local_day(now).isoformat():
@@ -310,6 +333,7 @@ CHECKS: dict[str, Check] = {
     "monitor_failed": _monitor_failed,
     "sheet_drift": _sheet_drift,
     "model_spend": _model_spend,
+    "statement_job_failed": _statement_job_failed,
 }
 
 

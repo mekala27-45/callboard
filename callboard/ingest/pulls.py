@@ -300,6 +300,23 @@ def pull_statement(run: Run) -> None:
     _finish(run, "subscriptions", "statement")
 
 
+@handler("store_uploaded_statement")
+def store_uploaded_statement(run: Run) -> None:
+    """A statement that the browser job downloaded from the portal and handed in.
+
+    It takes the same road as a statement that was pulled: parsed whole, then every revenue
+    cell of its day is decided against it. A statement we already hold changes nothing.
+    """
+    day = date.fromisoformat(run.job.payload["day"])
+    parsed = parse_statement(run.job.payload["body"], expected_day=day, expected_tz=AGENCY_TZ)
+    held = run.db.scalar(
+        select(m.Statement.checksum).where(m.Statement.day == day, m.Statement.current)
+    )
+    if held != parsed.checksum:
+        store_statement(run, parsed, source="portal")
+    run.db.commit()
+
+
 def store_statement(run: Run, parsed: ParsedStatement, *, source: str) -> None:
     """Keep a statement and decide every revenue cell of its day against it."""
     db = run.db

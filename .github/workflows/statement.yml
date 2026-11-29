@@ -1,0 +1,61 @@
+name: statement
+
+# Once a day a browser signs in to the partner portal of the subscription platform, downloads
+# the newest statement, checks its trailer line and hands the file to the console. Some
+# vendors have no interface for a file, only a page. This is the job for that page.
+#
+# The job itself always ends green, like the outside monitor and for the same reason: the
+# host deploys a commit only when every check on it has passed, and a red run on the newest
+# commit would block the fix. A failure is loud where people look. The job reports it to the
+# console, where an alert opens with an owner and a runbook, and the run keeps a screenshot
+# and a trace.
+
+on:
+  schedule:
+    - cron: "40 12 * * *" # 7:40 in New York in winter, after the statement is out
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # The public address of the live service. It is not a secret.
+  LIVE_URL: "https://callboard-8m5k.onrender.com"
+
+concurrency:
+  group: statement
+  cancel-in-progress: false
+
+jobs:
+  hand-in:
+    name: statement job
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - name: tools
+        run: |
+          uv sync --frozen
+          uv run playwright install --with-deps chromium
+      - name: download, check and hand in
+        id: job
+        env:
+          MACHINE_TOKEN: ${{ secrets.MACHINE_TOKEN }}
+        run: |
+          if uv run python scripts/statement_job.py --artifacts statement-job | tee result.txt; then
+            echo "ok=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=no" >> "$GITHUB_OUTPUT"
+          fi
+          { echo '### Statement job'; echo; echo '```'; cat result.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      # The trace holds no password: tracing is off while it is typed and sent.
+      - name: keep the screenshot and the trace of a failed run
+        if: steps.job.outputs.ok == 'no'
+        uses: actions/upload-artifact@v7
+        with:
+          name: statement-job
+          path: statement-job
+          retention-days: 7

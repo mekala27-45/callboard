@@ -51,6 +51,14 @@ jobs:
         run: uv run python scripts/export_openapi.py --check
       - name: every Python package is under an allowed licence
         run: uv run python scripts/check_licences.py --python
+      # The backup is dumped and restored with the client tools of the server's own major
+      # version. The runner ships a newer client than the postgres:16 service above.
+      - name: the Postgres client tools of the server version
+        run: |
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-16
+          /usr/lib/postgresql/16/bin/pg_dump --version
       - name: tests
         run: uv run pytest -m "not e2e and not property" --cov --cov-report=term
       # A known vulnerability in a dependency is a warning on the run, not a red build. A red
@@ -154,11 +162,15 @@ jobs:
         run: docker build --build-arg GIT_COMMIT=${{ github.sha }} -t callboard:ci .
       - name: start it the way the host does, on an empty database
         run: |
+          # Made here and kept for the later steps: the statement job signs in with it.
+          MACHINE_TOKEN=$(openssl rand -hex 32)
+          echo "::add-mask::$MACHINE_TOKEN"
+          echo "MACHINE_TOKEN=$MACHINE_TOKEN" >> "$GITHUB_ENV"
           docker run -d --name callboard --network host \
             -e DATABASE_URL=postgresql://callboard:callboard@127.0.0.1:5432/callboard_test \
             -e SECRET_KEY=$(openssl rand -hex 32) \
             -e WEBHOOK_SECRET=$(openssl rand -hex 32) \
-            -e MACHINE_TOKEN=$(openssl rand -hex 32) \
+            -e MACHINE_TOKEN=$MACHINE_TOKEN \
             -e DEMO_MODE=1 -e ENVIRONMENT=ci \
             callboard:ci
       # Passing needs more than an open port: the worker has to pull from every simulated
@@ -176,7 +188,8 @@ jobs:
             exit 1
           fi
       # The same container, now through a real browser: each role signs in, every page goes
-      # through axe at two widths in both themes, and one vendor is broken and brought back.
+      # through axe at two widths in both themes, one vendor is broken and brought back, and
+      # the statement job runs against the portal, with and without the portal change fault.
       # This comes after the log check, because the last of these makes errors on purpose.
       - uses: astral-sh/setup-uv@v7
         with:

@@ -36,6 +36,7 @@ EXPECTED: dict[Role, set[str]] = {
     Role.ACCOUNT_MANAGER: {
         "view_today", "view_portfolio", "view_creator", "view_revenue", "view_systems", "ack_alert",
         "view_accounts", "view_health", "report_health", "manage_health", "view_reports", "export",
+        "record_drill",
     },
     Role.OPERATOR: {"view_today", "view_creator", "view_accounts", "view_health", "report_health"},
     Role.FINANCE: {
@@ -65,6 +66,7 @@ ROUTE_FOR: dict[Action, tuple[str, str]] = {
     Action.VIEW_REPORTS: ("GET", "/api/reports/scorecard"),
     Action.EXPORT: ("GET", "/api/exports/portfolio?format=csv"),
     Action.APPROVE_ACTION: ("POST", "/api/triage/999999/decision"),
+    Action.RECORD_DRILL: ("POST", "/api/drills/rollback/completions"),
 }
 
 
@@ -109,7 +111,14 @@ def test_no_route_answers_without_a_session(stack: Stack) -> None:
 
 
 def test_every_route_declares_the_action_it_needs(stack: Stack) -> None:
-    machine_routes = {"/api/ops/monitor"}
+    # These take the machine token, not a session. The test above shows that each one
+    # answers 401 without it.
+    machine_routes = {
+        "/api/ops/monitor",
+        "/api/ops/statement",
+        "/api/ops/statement-job",
+        "/api/ops/drill",
+    }
     session_routes = {path for _method, path in PUBLIC} | {"/api/session"}
     undeclared = [
         route.path

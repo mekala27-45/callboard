@@ -25,6 +25,7 @@ const SystemsPage = lazy(() => import("../pages/Systems").then((m) => ({ default
 const AlertsPage = lazy(() => import("../pages/Alerts").then((m) => ({ default: m.AlertsPage })));
 const RunbookPage = lazy(() => import("../pages/Runbook").then((m) => ({ default: m.RunbookPage })));
 const ChaosPage = lazy(() => import("../pages/Chaos").then((m) => ({ default: m.ChaosPage })));
+const DrillsPage = lazy(() => import("../pages/Drills").then((m) => ({ default: m.DrillsPage })));
 
 export function makeQueryClient(): QueryClient {
   const client: QueryClient = new QueryClient({
@@ -102,6 +103,7 @@ export function AppRoutes() {
         <Route path="systems" element={guarded("view_systems", <SystemsPage />)} />
         <Route path="alerts" element={guarded("ack_alert", <AlertsPage />)} />
         <Route path="runbooks/:key" element={guarded("ack_alert", <RunbookPage />)} />
+        <Route path="drills" element={guarded("view_systems", <DrillsPage />)} />
         <Route path="chaos" element={guarded("use_chaos", <ChaosPage />)} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

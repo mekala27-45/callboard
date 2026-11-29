@@ -5,9 +5,11 @@ from fastapi import APIRouter
 from callboard.web.routes import (
     accounts,
     board,
+    drills,
     health,
     incidents,
     reports,
+    statement_job,
     systems,
     triage,
     webhooks,
@@ -22,5 +24,7 @@ routers: list[APIRouter] = [
     incidents.router,
     reports.router,
     triage.router,
+    statement_job.router,
+    drills.router,
     systems.router,
 ]

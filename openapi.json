@@ -883,6 +883,63 @@
         "title": "CallOut",
         "type": "object"
       },
+      "Completion": {
+        "properties": {
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "minutes",
+          "note"
+        ],
+        "title": "Completion",
+        "type": "object"
+      },
+      "CompletionOut": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "by": {
+            "title": "By",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "by",
+          "at",
+          "minutes",
+          "passed",
+          "note"
+        ],
+        "title": "CompletionOut",
+        "type": "object"
+      },
       "CoverageGap": {
         "properties": {
           "account_id": {
@@ -1226,6 +1283,94 @@
         "title": "Done",
         "type": "object"
       },
+      "DrillOut": {
+        "properties": {
+          "completions": {
+            "items": {
+              "$ref": "#/components/schemas/CompletionOut"
+            },
+            "title": "Completions",
+            "type": "array"
+          },
+          "expect": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Expect",
+            "type": "array"
+          },
+          "fault": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FaultOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "recover": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Recover",
+            "type": "array"
+          },
+          "resend": {
+            "title": "Resend",
+            "type": "integer"
+          },
+          "runbook": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runbook"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "teaches": {
+            "title": "Teaches",
+            "type": "string"
+          },
+          "times_completed": {
+            "title": "Times Completed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "teaches",
+          "steps",
+          "expect",
+          "recover",
+          "runbook",
+          "fault",
+          "resend",
+          "times_completed",
+          "completions"
+        ],
+        "title": "DrillOut",
+        "type": "object"
+      },
       "ErrorBody": {
         "properties": {
           "code": {
@@ -1328,6 +1473,34 @@
           "evidence"
         ],
         "title": "FactOut",
+        "type": "object"
+      },
+      "FaultOut": {
+        "properties": {
+          "integration": {
+            "title": "Integration",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "strength": {
+            "title": "Strength",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "integration",
+          "kind",
+          "strength",
+          "minutes"
+        ],
+        "title": "FaultOut",
         "type": "object"
       },
       "Figure": {
@@ -1957,6 +2130,34 @@
           "backup"
         ],
         "title": "IntegrationOut",
+        "type": "object"
+      },
+      "MachineCompletion": {
+        "properties": {
+          "drill": {
+            "title": "Drill",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "drill",
+          "minutes",
+          "passed",
+          "note"
+        ],
+        "title": "MachineCompletion",
         "type": "object"
       },
       "Me": {
@@ -3057,6 +3258,54 @@
         "title": "Reliability",
         "type": "object"
       },
+      "Report": {
+        "properties": {
+          "day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "detail": {
+            "default": "",
+            "maxLength": 400,
+            "title": "Detail",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows"
+          },
+          "step": {
+            "maxLength": 60,
+            "title": "Step",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "step"
+        ],
+        "title": "Report",
+        "type": "object"
+      },
       "RunLine": {
         "properties": {
           "deferred": {
@@ -3891,6 +4140,26 @@
           "events"
         ],
         "title": "TypeRow",
+        "type": "object"
+      },
+      "Upload": {
+        "properties": {
+          "body": {
+            "maxLength": 5000000,
+            "title": "Body",
+            "type": "string"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "body"
+        ],
+        "title": "Upload",
         "type": "object"
       },
       "Uptime": {
@@ -4860,6 +5129,133 @@
         ]
       }
     },
+    "/api/drills": {
+      "get": {
+        "operationId": "drills_api_drills_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DrillOut"
+                  },
+                  "title": "Response Drills Api Drills Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Some fields need another look."
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Refused, with a code and a message."
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Failed on our side. Quote the request id."
+          }
+        },
+        "summary": "Drills",
+        "tags": [
+          "drills"
+        ]
+      }
+    },
+    "/api/drills/{key}/completions": {
+      "post": {
+        "operationId": "complete_api_drills__key__completions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Completion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompletionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Some fields need another look."
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Refused, with a code and a message."
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Failed on our side. Quote the request id."
+          }
+        },
+        "summary": "Complete",
+        "tags": [
+          "drills"
+        ]
+      }
+    },
     "/api/exports/morning-report": {
       "get": {
         "description": "The file the legacy script used to write, as the new job last wrote it.",
@@ -5555,6 +5951,68 @@
         ]
       }
     },
+    "/api/ops/drill": {
+      "post": {
+        "description": "A drill that a workflow ran, such as the weekly restore.",
+        "operationId": "complete_by_machine_api_ops_drill_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MachineCompletion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompletionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Some fields need another look."
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Refused, with a code and a message."
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Failed on our side. Quote the request id."
+          }
+        },
+        "summary": "Complete By Machine",
+        "tags": [
+          "drills"
+        ]
+      }
+    },
     "/api/ops/monitor": {
       "post": {
         "description": "The outside monitor posts every result here, so uptime on the Systems page is real.",
@@ -5614,6 +6072,128 @@
         "summary": "Monitor Report",
         "tags": [
           "systems"
+        ]
+      }
+    },
+    "/api/ops/statement": {
+      "post": {
+        "operationId": "upload_statement_api_ops_statement_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Upload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Some fields need another look."
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Refused, with a code and a message."
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Failed on our side. Quote the request id."
+          }
+        },
+        "summary": "Upload Statement",
+        "tags": [
+          "statement job"
+        ]
+      }
+    },
+    "/api/ops/statement-job": {
+      "post": {
+        "operationId": "report_statement_job_api_ops_statement_job_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Report"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Some fields need another look."
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Refused, with a code and a message."
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Failed on our side. Quote the request id."
+          }
+        },
+        "summary": "Report Statement Job",
+        "tags": [
+          "statement job"
         ]
       }
     },
