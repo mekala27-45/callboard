@@ -37,6 +37,11 @@ uv run python scripts/data_dictionary.py
 - A migration that has been released. Write a new one. A new migration must leave the release before it working, because two releases run side by side for a minute or two during a deploy.
 - `callboard/trust/` without a test that fails before the change.
 
+## Work that is not yours
+
+- Issues labeled `owner` are for the owner of the repository to do by hand. Do not solve them, in whole or in part, and do not push a branch that does. If asked about one, explain the code it touches and stop there.
+- A page under `docs/incidents/` or `docs/drills/` that says not closed or not tested stays that way until the thing has happened. Do not close it with a guess.
+
 ## Boundaries
 
 - Code outside `callboard/upstream` never imports it and never reads the `upstream` schema. The console talks to the simulator over HTTP, the way it would talk to a vendor.
