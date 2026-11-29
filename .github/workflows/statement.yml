@@ -12,7 +12,7 @@ name: statement
 
 on:
   schedule:
-    - cron: "40 12 * * *" # 7:40 in New York in winter, after the statement is out
+    - cron: "42 12 * * *" # 7:42 in New York in winter, after the statement is out
   workflow_dispatch:
 
 permissions:

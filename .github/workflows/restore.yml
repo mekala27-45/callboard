@@ -9,7 +9,7 @@ name: restore
 
 on:
   schedule:
-    - cron: "41 9 * * 0" # Sunday, 4:41 at night in New York in winter
+    - cron: "44 9 * * 0" # Sunday, 4:44 at night in New York in winter
   workflow_dispatch:
 
 permissions:

@@ -10,7 +10,7 @@ name: backup
 
 on:
   schedule:
-    - cron: "23 8 * * *" # 3:23 at night in New York in winter
+    - cron: "26 8 * * *" # 3:26 at night in New York in winter
   workflow_dispatch:
 
 permissions:
