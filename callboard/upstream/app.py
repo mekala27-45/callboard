@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session
 from callboard.domain.days import day_close
 from callboard.domain.terms import IntegrationKind, Platform
 from callboard.settings import AGENCY_TZ
-from callboard.upstream import faults
+from callboard.upstream import faults, portal
 from callboard.upstream.emitter import (
     Emitter,
     queue_click_replay,
@@ -529,4 +529,5 @@ def create_upstream_app(sim: Simulator, admin_guard: AdminGuard) -> FastAPI:
         )
 
     app.include_router(router)
+    app.include_router(portal.router)
     return app
