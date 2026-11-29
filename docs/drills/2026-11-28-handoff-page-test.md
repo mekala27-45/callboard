@@ -62,7 +62,7 @@ Four things that were wrong in the software and not on the page. All four are fi
 
 - **A run in flight was shown as failed.** During the first load three runs said failed, the run did not finish, for a moment. All three ended well. A run row is opened as failed so that a crash leaves a true record. The Systems page now shows it as running while a worker holds the job.
 - **A resolved alert still offered Approve.** The note of an alert that had cleared itself kept its buttons. The service now refuses to approve an action for a resolved alert, and the console says that the alert resolved before anyone answered.
-- **A run said GiveUp: youtube is needs reconnect.** A job that gives up now leaves its own sentence: YouTube needs to be reconnected.
+- **A run said GiveUp: youtube is needs reconnect.** The page now shows the sentence alone: YouTube needs to be reconnected. The first fix took the name out of what is stored and broke something else. An hour later it was moved to where the page is built. `docs/incidents/2026-11-28-a-fix-took-the-kind-of-an-error-from-the-model.md` has it.
 - **A local run listened on every address.** `HOST` now chooses the address, and the example file for local work sets it to this machine.
 
 ## What it confirmed

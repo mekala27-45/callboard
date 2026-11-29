@@ -97,6 +97,8 @@ Three things follow from step 4, where two releases run side by side for a minut
 - The hosted pooler allows fifteen sessions. One container keeps six open when it is quiet (web 2, worker 3, emitter 1) and borrows at most six more while busy, so two containers fit. If the log ever shows `max clients reached`, raise the pool size in the database settings of the host.
 - Both workers take jobs from the same queue during the overlap. Leases and idempotent handlers make that safe. The scheduler and the emitter each run under a lock, so only one of each is active.
 
+The overlap was seen once on the live system, on 28 November: a job was taken by a worker of the old release 70 seconds after `/status` first reported the new one. The stored error of that run was in the form only the old release wrote.
+
 To roll back, revert the merge on `main`. The revert is a commit like any other and deploys the same way. Render can also redeploy an earlier build from its dashboard, which is faster and skips CI, so use it only when the site is down.
 
 One thing goes around step 2. Saving a value in the settings of the host starts a deploy of the newest commit on `main` at once, whether its checks have finished or not. That was seen on 28 November: a key was saved four minutes after a merge, and the merge was live before its checks were done. The tree had passed every check on its pull request, so nothing went wrong. Do not save a setting while a merge is still in the checks, unless that is what you want.

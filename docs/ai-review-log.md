@@ -58,6 +58,8 @@ Each change the assistant writes is read against these six questions before it i
 | before 20:06 | Six runbooks with tables and bold text. The console shows runbooks with a small reader that draws neither | Reading a runbook in the console instead of in an editor | Rewritten as lists. Two tests hold every runbook to what the console can draw |
 | before 20:24 | A runbook that told people to press Retry repair. The button is named Ask the platform again | Writing the operator guide against the real page | A test checks that every button a runbook, the guide or the handoff page names exists in the console |
 | 20:22 | A run in flight shown as failed, a resolved alert that still offered Approve, and a run that said GiveUp: youtube is needs reconnect | The same new reader | All three fixed, each with a test |
+| about 21:30 | The fix for that last one. It stored the sentence without the name of the error, and the evidence for the model reads the kind of an error from that name | Reading a live note and asking how it could still say GiveUp | The stored form went back, the page takes the name off, and one test holds both readers together. There is an incident note |
+| 21:41 | A workflow that pipes the statement script into tee. The step that keeps the screenshot and the trace of a failed run could never run. The nightly backup had the same pipe, and a failed backup would have been a green run | The first live drill of the failure path | pipefail in both, a failed backup ends red, and a test reads every workflow for that pipe |
 
 ### Things that were said and were not so
 
@@ -68,6 +70,7 @@ Each change the assistant writes is read against these six questions before it i
 | step 12 | A decision record with a count of differences that had not been measured | Rereading the record | The number was removed |
 | after 19:03 | A pull request text that said a note was written four seconds later. Nobody had timed it | Rereading the text | Reworded to what was seen |
 | before 20:12 | A data dictionary that said one sandbox creator. There are two. It also said an owner of a rule can be changed without a release. Boot writes the rules from the code | Asking the database and reading the boot step | Both sentences corrected |
+| before 21:50 | A draft of an incident note that said nobody had written down that two releases overlap after a deploy. The environments page has said it since the first phase | Opening that page to add it | The note now says what was new: it was seen on the live system and measured once |
 | 20:13 | A guess, written into a pull request, that GitHub had started no scheduled run because every change was merged with a tool token | GitHub itself. It lists the owner as the actor of every run, and at 20:26 it started the first scheduled run with nothing changed | The pull request was closed unmerged, with a comment that says the guess was wrong |
 
 ## What was rejected, and why
@@ -80,6 +83,8 @@ Each change the assistant writes is read against these six questions before it i
 
 ## What this log cannot show
 
-Three fixes of 20:41 were written before their tests, not after. Each test was then read against the old code to see that it would have failed. That is weaker than watching it fail.
+Three fixes of 20:41 were written before their tests, not after. Each test was then read against the old code to see that it would have failed. That is weaker than watching it fail. One of the three is the fix that took the kind of an error away from the model. Its test checked what the fix was for and nothing else.
+
+The failure path of a workflow only runs on the host of the repository. Until 21:40 no run of the statement job had failed, so nothing had ever taken that path. The rule test that now reads the workflows catches one pattern. It does not run them.
 
 The reviews above happened in the same sessions in which the code was written, by running it, reading its output and looking at its pages. That finds faults of behavior. It is not a second person. The owner reads every line before it counts as his.

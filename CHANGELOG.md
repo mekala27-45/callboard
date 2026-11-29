@@ -40,10 +40,15 @@ The list is at the end of the README. The largest items: the weekly readout per 
 - A run that was still going on was shown as failed. It says running now.
 - A note still offered Approve after its alert had resolved.
 - A backup made with newer client tools than the server could not have been read back. The scripts insist on tools of the server version.
+- A failed run of the statement job did not keep its screenshot and its trace on GitHub. A pipe hid the failure from the step that uploads them. The nightly backup had the same pipe, and a backup that failed would have been a green run. It ends red now.
+- A note for a failed statement job could not name the step that failed. The model is now given the title of the alert, as a line it may read and may not cite.
+- The reason a statement was taken out of a note now says what the statement had cited.
+- A fix for the page took the kind of an error away from the model for an hour. No note carried a wrong kind. The stored form is back, and the page takes the name off.
 
 **Known problems**
 
 - The scheduled workflows of the code host are best effort. On the first day the first scheduled run of the outside monitor came five hours after the workflow reached main, and later slots were skipped. The console opens an alert when the monitor has been silent for 45 minutes. `docs/incidents/` has the note.
+- The nightly backup has no alert in the console. A backup that fails is a red run on the code host. A backup that never starts shows nowhere until the weekly restore finds nothing to read.
 - Nothing was measured under load.
 
 ## 0.1.0, 28 November 2026

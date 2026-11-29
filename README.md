@@ -119,6 +119,9 @@ Tests alone did not find everything. Each of these came from running the real pr
 | The first call with a real model key | The answer was cut off at its length limit and was still shown as a note. The checks behind the model held, and nothing ran. The note is in `docs/incidents/`. |
 | A red check on a change of five cron lines | The agency sheet could be read back while it was being written. |
 | A reader who followed the handoff page from a fresh clone | Twenty four points about the page, and four faults in the product: a run in flight shown as failed, a resolved alert that still offered Approve, an error text nobody could read, and a local run that listened on every address. |
+| Reading the note of a live drill an hour later | The fix for that error text had taken the kind of an error away from the model. The note is in `docs/incidents/`. |
+| The first live drill of a failing statement job | The step that keeps the screenshot and the trace was skipped, because a pipe hid the failure. The nightly backup had the same pipe, and a backup that failed would have been a green run. |
+| The same drill | The note of the model could not name the step that failed. It had never been shown the title of the alert. |
 
 `docs/ai-review-log.md` has the whole list, with the checklist every change is read against and what was rejected.
 
@@ -201,7 +204,7 @@ Version 1.0.0 is both phases of the plan. These parts of the plan are not in it:
 Not done, and worth knowing:
 
 - Nothing was measured under load. Two hundred accounts and about 1,800 events a day are not high volume.
-- The schedules of the code host are best effort. On the first day the first scheduled run came hours late. The console raises its own alert when the outside monitor or the statement job goes silent. It has no such alert for the nightly backup yet.
+- The schedules of the code host are best effort. On the first day the first scheduled run came hours late. The console raises its own alert when the outside monitor or the statement job goes silent. It has no such alert for the nightly backup yet. A backup that fails is a red run on the code host. A backup that never starts shows nowhere.
 - The changed handoff page has not been read by a second new reader.
 
 Left out on purpose:

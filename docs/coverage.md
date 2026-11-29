@@ -37,7 +37,7 @@ The live address is <https://callboard-8m5k.onrender.com>. Pages are named the w
 
 | What is asked | What answers it | Where to see it | Test |
 | --- | --- | --- | --- |
-| Reproduce, find the cause, repair, verify the outcome | Three incident notes for things that happened, each with what is known, what is not, and a test that holds the fix | `docs/incidents/` | `tests/integration/test_service_shell.py`, `tests/integration/test_triage.py` |
+| Reproduce, find the cause, repair, verify the outcome | Four incident notes for things that happened, each with what is known and what is not. Three have a test that holds the fix. The fourth is not closed | `docs/incidents/` | `tests/integration/test_service_shell.py`, `tests/integration/test_triage.py` |
 | Tests that are worth their time | Unit, integration on a real Postgres, contract, property, security, browser, smoke. The README says what each one pins | `README.md`, Tests | All of it runs on every pull request |
 | Controlled test data before a live change | Two sandbox creators with known answers, a simulator with a seed, and a shadow run of the old report against the new one | `callboard/world.py`, `scripts/legacy_shadow.py` | `tests/unit/test_world.py`, `tests/legacy/` |
 | Review | Every change is a pull request with what, why, risk, test evidence and rollback, and five checks | The closed pull requests | `.github/workflows/ci.yml` |

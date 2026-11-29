@@ -60,7 +60,7 @@ You see the pages your role needs. Systems and Drills are for the admin, the ope
 ## When an alert opens
 
 1. Open it on the Alerts page. It names an owner and a backup. If you are the owner, press Acknowledge, so the others know you have it.
-2. Read the first note. It lists what the stored values confirm, what is not known, a likely cause and one proposed action. The note says whether a model or the rules wrote it. Either way, every fact in it was checked against the database by plain code.
+2. Read the first note. It lists what the stored values confirm, what is not known, a likely cause and one proposed action. The note says whether a model or the rules wrote it. Either way, every fact in it was checked against the database by plain code. A statement that did not pass is taken out. The note then says Needs review and lists why each one went, with what it had cited.
 3. Open the runbook. Each one has the same five parts: what it means, what to check first, the fix, how to verify, when to escalate.
 4. Do not close an alert to make it go away. It resolves itself when its cause is gone. Then you know the fix worked.
 
