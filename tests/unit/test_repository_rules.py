@@ -84,3 +84,33 @@ def test_the_boundary_check_catches_each_kind_of_breach(tmp_path: Path) -> None:
         "callboard/trust/peek.py:3 reads the upstream schema",
         "callboard/trust/peek.py:4 uses time.sleep; take the time from the Clock",
     ]
+
+
+RUNBOOK_SECTIONS = ["What it means", "Check first", "Fix", "Verify", "Escalate"]
+
+
+def runbooks() -> list[Path]:
+    return sorted((ROOT / "docs" / "runbooks").glob("*.md"))
+
+
+def test_every_runbook_has_the_five_sections_in_the_same_order() -> None:
+    assert len(runbooks()) >= 18
+    for page in runbooks():
+        lines = page.read_text(encoding="utf-8").splitlines()
+        assert lines[0].startswith("# "), page.name
+        sections = [line[3:] for line in lines if line.startswith("## ")]
+        assert [name for name in sections if name in RUNBOOK_SECTIONS] == RUNBOOK_SECTIONS, (
+            page.name
+        )
+
+
+def test_every_runbook_stays_inside_what_the_console_can_draw() -> None:
+    """The console shows these pages with a small reader of its own: headings, paragraphs,
+    lists and code. A table or bold text would reach the person on call as raw marks."""
+    offenders = [
+        f"{page.name}:{number}"
+        for page in runbooks()
+        for number, line in enumerate(page.read_text(encoding="utf-8").splitlines(), start=1)
+        if line.lstrip().startswith("|") or "**" in line or line.startswith("#### ")
+    ]
+    assert offenders == []

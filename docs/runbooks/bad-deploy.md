@@ -15,9 +15,13 @@ The newest release does not start, or starts and does something wrong. The host 
 
 ## Fix
 
-**The release does not start.** The host goes on serving the one before it. There is time. Fix forward through a pull request, or roll back.
+### The release does not start
 
-**The release runs and is wrong.** Roll back first, understand afterwards.
+The host goes on serving the one before it. There is time. Fix forward through a pull request, or roll back.
+
+### The release runs and is wrong
+
+Roll back first, understand afterwards.
 
 1. Open a pull request that reverts the merge: `git revert -m 1 <merge commit>`.
 2. Merge it. It restores code that already passed every check, so it does not have to wait for its own checks. The host still waits for the checks on main before it deploys.

@@ -15,19 +15,23 @@ The service cannot reach its database, or the database answers and the data is g
 
 ## Fix
 
-**The database is there and unreachable.** Fix what the boot line names: the address in the host settings, the password, or wait for the outage. Then deploy. Nothing was lost.
+### The database is there and unreachable
 
-**The database is gone or damaged.** Restore the newest backup into a new database.
+Fix what the boot line names: the address in the host settings, the password, or wait for the outage. Then deploy. Nothing was lost.
+
+### The database is gone or damaged
+
+Restore the newest backup into a new database.
 
 1. Create a new, empty database at the database host. Give it a password of letters and digits.
 2. On GitHub, open the newest good run of the workflow `backup` and download the artifact `callboard-backup`. It holds one encrypted file and the version of the server it came from.
-3. On a machine with the Postgres client tools of that version:
+3. On a machine with the Postgres client tools of that version, set `BACKUP_PASSPHRASE` from the password manager and `RESTORE_DATABASE_URL` to the new, empty database. Then:
 
-```
-export BACKUP_PASSPHRASE=...            # from the password manager
-export RESTORE_DATABASE_URL=...         # the new, empty database
-scripts/restore_check.sh callboard-backup-<stamp>.tar.enc
-```
+   ```
+   scripts/restore_check.sh callboard-backup-<stamp>.tar.enc
+   ```
+
+   The script refuses in one line when the client tools are of another version than the server. `PG_BIN` names the folder of the right ones.
 
 4. The script ends with one line. Go on only if it says that every row count and every checksum matches.
 5. Put the address of the new database into `DATABASE_URL` in the host settings and into the repository secret `BACKUP_DATABASE_URL`. Deploy.

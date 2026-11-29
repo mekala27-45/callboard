@@ -15,10 +15,10 @@ The live address does not answer, or answers 502 or 503 from the edge of the hos
 
 ## Fix
 
-- **A deploy failed.** The host keeps serving the release before it. If it does not, see the page for a bad deploy.
-- **The service keeps restarting.** Read the reason in the log and fix that setting. A wrong database address is refused with a message that says what to change.
-- **Out of memory.** The instance has 512 MB and the processes use about 300. If the log says the instance was killed for memory, restart it and look at what grew. Do not raise the plan first.
-- **The host has an outage.** Wait. Nothing needs to be done when it ends.
+- A deploy failed: the host keeps serving the release before it. If it does not, see the page for a bad deploy.
+- The service keeps restarting: read the reason in the log and fix that setting. A wrong database address is refused with a message that says what to change.
+- Out of memory: the instance has 512 MB and the processes use about 300. If the log says the instance was killed for memory, restart it and look at what grew. Do not raise the plan first.
+- The host has an outage: wait. Nothing needs to be done when it ends.
 
 ## Verify
 
