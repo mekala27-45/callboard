@@ -94,6 +94,19 @@ Phase 2
   first call with a real key was made on the live system on 28 November. The provider
   accepted the request, and the answer was cut off at its length limit. `docs/incidents/`
   has the note. A real answer with its token counts is still not among the recorded ones.
+- The stored error of a run starts with the name of its kind, then a colon, then the message.
+  Two readers depend on that form. The evidence for the model takes the kind from the first
+  word, and the console takes `GiveUp:` off before it shows the text. Change it for one and
+  look at the other. `tests/unit/test_triage_rules.py` holds the three together.
+- A run block of a workflow is started with `bash -e`, without pipefail. A script piped into
+  `tee` hides how it ended. `tests/unit/test_workflow_rules.py` reads every workflow for that.
+  It reads them. It does not run them. The failure path of the statement workflow ran for
+  the first time in a drill on 28 November, and it was broken.
+- The nightly backup ends red when no backup was made. It is the only workflow that may end
+  red on purpose. The monitor and the statement job report to the console instead.
+- For a minute or so after a deploy the old release still takes jobs. Seen once: 70 seconds.
+- The model is given the title of an alert as `title_line`. A line is no evidence. The check
+  takes out a fact that cites one.
 - The scheduled workflows of the code host are best effort. The first scheduled run of the
   monitor came five hours after the workflow reached main. Start a workflow by hand when
   its result is needed now: `gh workflow run monitor.yml`.
