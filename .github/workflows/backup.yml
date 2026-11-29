@@ -7,6 +7,10 @@ name: backup
 #
 # The artifact of a public repository can be downloaded by anyone who is signed in. That is
 # why the file is encrypted before it leaves the runner.
+#
+# This run ends red when no backup was made. The monitor and the statement job always end
+# green and report to the console instead. The backup has nothing in the console yet, so a
+# red run is the only place where its failure shows.
 
 on:
   schedule:
@@ -51,7 +55,14 @@ jobs:
           echo "/usr/lib/postgresql/$major/bin" >> "$GITHUB_PATH"
       - name: dump, list and encrypt
         if: steps.ready.outputs.ok == 'yes'
-        run: scripts/backup.sh backup | tee -a "$GITHUB_STEP_SUMMARY"
+        # Without pipefail the pipe ends the way tee ends, and a backup that failed would
+        # be a green run with nothing in it.
+        run: |
+          set -o pipefail
+          if ! scripts/backup.sh backup | tee -a "$GITHUB_STEP_SUMMARY"; then
+            echo "No backup was made. The log of this step says why." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
       - name: keep it for 14 days
         if: steps.ready.outputs.ok == 'yes'
         uses: actions/upload-artifact@v7
@@ -59,3 +70,4 @@ jobs:
           name: callboard-backup
           path: backup
           retention-days: 14
+          if-no-files-found: error

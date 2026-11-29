@@ -44,7 +44,10 @@ jobs:
         id: job
         env:
           MACHINE_TOKEN: ${{ secrets.MACHINE_TOKEN }}
+        # Without pipefail the pipe ends the way tee ends, and a failed job would count as
+        # a good one here: no screenshot and no trace would be kept.
         run: |
+          set -o pipefail
           if uv run python scripts/statement_job.py --artifacts statement-job | tee result.txt; then
             echo "ok=yes" >> "$GITHUB_OUTPUT"
           else
