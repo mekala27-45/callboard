@@ -238,7 +238,10 @@ describe("the first note on an alert", () => {
       status: "needs_review",
       facts: NOTE.facts.slice(0, 1),
       facts_removed: 2,
-      removed: ["It quotes a value that is not the stored one."],
+      removed: [
+        "It quotes a value that is not the stored one. It cited: integration:youtube.state.",
+        "It cites something that is not a reference. It cited: runbook_text.",
+      ],
       flags: ["action_refused", "instruction_in_data"],
       action: "no_action",
       action_words: "No action",
@@ -251,6 +254,9 @@ describe("the first note on an alert", () => {
     const note = within(await screen.findByRole("article", { name: ALERT.title }));
     expect(note.getByText("Needs review")).toBeVisible();
     expect(note.getByText(/2 statements were taken out/)).toBeVisible();
+    const reasons = within(note.getByRole("list", { name: "Why statements were taken out" }));
+    expect(reasons.getAllByRole("listitem")).toHaveLength(2);
+    expect(reasons.getByText(/not a reference\. It cited: runbook_text\./)).toBeVisible();
     expect(note.getByText(/It was cut before the model saw it/)).toBeVisible();
     expect(note.getByText(/not one of the six that may be proposed/)).toBeVisible();
     expect(note.queryByRole("button", { name: /Approve/ })).not.toBeInTheDocument();

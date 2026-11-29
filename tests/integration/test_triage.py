@@ -187,9 +187,10 @@ def test_a_wrong_number_is_taken_out_and_the_note_is_marked_for_review(stack: St
     assert [fact["text"] for fact in note["facts"]] == ["The rule integration_reconnect opened it."]
     assert note["facts_removed"] == 3 and note["status"] == "needs_review"
     assert note["removed"] == [
-        "It quotes a value that is not the stored one.",
-        "It states a number that none of its evidence holds.",
-        "It quotes a value that is not the stored one.",
+        "It quotes a value that is not the stored one. "
+        "It cited: integration:youtube.consecutive_failures.",
+        "It states a number that none of its evidence holds. It cited: integration:youtube.state.",
+        "It quotes a value that is not the stored one. It cited: integration:tiktok.state.",
     ]
     assert "99" not in json.dumps(note["facts"])
 
