@@ -1619,11 +1619,13 @@ a.button--primary {
   .rail__nav {
     order: 3;
     flex-basis: 100%;
-    overflow-x: auto;
+    min-width: 0;
   }
 
+  /* The links wrap onto a second line. A row that scrolls sideways hides the last ones. */
   .rail__nav ul {
     flex-direction: row;
+    flex-wrap: wrap;
   }
 
   .rail__notice {
@@ -1801,4 +1803,29 @@ a.button--primary {
   .triage__pairs dd {
     margin-bottom: 8px;
   }
+}
+
+
+.triage h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.triage h2 ~ h3 {
+  margin: 14px 0 4px;
+  font-size: 13px;
+}
+
+.triage .form--row {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.triage ol.triage__facts {
+  list-style: decimal;
+}
+
+.triage ul.triage__facts {
+  list-style: disc;
 }

@@ -10,6 +10,7 @@
     "manage_health",
     "manage_ownership",
     "reconnect",
+    "record_drill",
     "replay",
     "report_health",
     "resolve_alert",

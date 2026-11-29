@@ -20,6 +20,7 @@ const PAGES: Page[] = [
   { to: "/reports", name: "Reports", needs: "view_reports" },
   { to: "/systems", name: "Systems", needs: "view_systems" },
   { to: "/alerts", name: "Alerts", needs: "ack_alert" },
+  { to: "/drills", name: "Drills", needs: "view_systems" },
   { to: "/chaos", name: "Chaos", needs: "use_chaos" },
 ];
 

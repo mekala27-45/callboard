@@ -52,7 +52,8 @@ The test of the rule is `tests/property/test_invariant.py`. It runs random sched
 7. Sign out, then sign in as Avery Lindholm. Open **Chaos** and press **Run the full drill**. Five vendors break in five different ways.
 8. Open **Systems**. Within half a minute YouTube says needs reconnect, Instagram says degraded, and the webhook table counts the duplicates. Revenue has not changed.
 9. Open **Alerts**. Two alerts wait for a person, each with an owner, a backup and a runbook. Under the table each alert has a first note: what the stored values confirm, what is not known, and one proposed action. Nothing runs until someone approves it.
-10. Follow the runbook for YouTube: wait for the fault to clear, press **Reconnect**, and watch the alert resolve itself. Five minutes after an approved action, the note says whether the alert cleared.
+10. Or let the console walk you through it: **Drills** has the same failure as a guided drill, with what to do, what to look for and how to recover, and a record of who has done it.
+11. Follow the runbook for YouTube: wait for the fault to clear, press **Reconnect**, and watch the alert resolve itself. Five minutes after an approved action, the note says whether the alert cleared.
 
 ![Systems during the drill](docs/screenshots/systems-broken.png)
 
