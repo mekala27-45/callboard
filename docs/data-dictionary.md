@@ -548,7 +548,7 @@ One row per attempt to run a job: when, how long, how many rows, how it ended.
 | `rows_read` | integer | Rows read from the vendor. |
 | `rows_written` | integer | Rows written to our tables. |
 | `status` | text | ok, failed or deferred. Deferred means the vendor could not be asked now and the job waits. |
-| `error` | text, may be empty | What went wrong, cut to 500 characters. |
+| `error` | text, may be empty | What went wrong, cut to 500 characters. For a failed run it is the name of the kind of the error, a colon and its message. For a deferred run it is why the job waits. The console takes the name GiveUp off before it shows the text. The evidence for the model reads the kind from the first word. |
 | `correlation_id` | text | Joins the run to its log lines. |
 
 Held by the database:
@@ -643,7 +643,7 @@ The ledger of calls to the model: what was asked for, how it ended, what it cost
 | `model` | text | The model that was asked. |
 | `step` | integer | Which request of the conversation this was. |
 | `outcome` | text | ok, failed or refused. Refused means the request was not sent. |
-| `error` | text, may be empty | Our own word for what went wrong: timeout, unreachable, rate_limited, provider_error, key_refused, request_refused, unreadable_answer or redaction_refused. The text of the provider is never stored. |
+| `error` | text, may be empty | Our own word for what went wrong: timeout, unreachable, rate_limited, provider_error, key_refused, request_refused, unreadable_answer, cut_off or redaction_refused. The text of the provider is never stored. |
 | `attempts` | integer | How many times the request was sent. |
 | `input_tokens` | integer | Tokens sent. |
 | `output_tokens` | integer | Tokens received. |
