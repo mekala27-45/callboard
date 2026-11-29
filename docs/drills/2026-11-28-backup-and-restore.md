@@ -39,3 +39,25 @@ The round trip passed on the workspace and failed on the first build in CI. The 
 So a backup made with newer tools could not have been read back into the version it came from. The reverse is not promised either: the Postgres manual does not guarantee that the output of a newer `pg_dump` loads into an older version.
 
 Both scripts now ask the server for its major version and insist on client tools of that version. When those are not there, the backup is not made and the restore is not tried, and one line says which version is missing. The major version of the server is written into the backup, and a restore into an older server is refused. Three more tests cover the refusals. CI installs the client tools of its server version, the same way the two workflows do.
+
+## Against the live database, 20:16 and 20:23 Eastern
+
+The owner added the two repository secrets at 20:16. Both workflows were then started by hand, because their schedules had not come round yet.
+
+| | Backup | Restore |
+| --- | --- | --- |
+| Started | 20:16:52 | 20:23:46 |
+| Whole run | 29 seconds | 26 seconds |
+| Server | Postgres 17, the live database | Postgres 17, a container on the runner |
+| Client tools | 17.12, installed by the workflow | 17.12, installed by the workflow |
+| Tables | 37 | 37 |
+| Rows | 320,522 | 320,522 |
+| Result | 5,684 kB encrypted, kept as an artifact until 13 December | Restored and compared in 2 seconds. Every row count and every checksum matches |
+
+The restore posted its result to the console, and the Drills page shows it under Restore the database from a backup: done by a workflow, 1 minute, passed. The page counts in whole minutes and rounds up.
+
+What this run adds to the first one:
+
+- The live database is Postgres 17. CI and the workspace run 16. The rule that the tools follow the server was written an hour earlier, after the red build. Without it this backup would have been made with whatever the runner happened to carry.
+- The snapshot works through the session pooler of the database host. That was not known before the run.
+- The restore went into a server on the runner, never near the live database. The path from a restored database to a running service has still not been walked. `docs/runbooks/database-lost.md` says so under Not tested.
