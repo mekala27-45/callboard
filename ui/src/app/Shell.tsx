@@ -118,7 +118,7 @@ export function Shell() {
           <Outlet />
         </main>
         <footer className="foot muted">
-          <span>Days follow New York time. Rules are checked every minute.</span>
+          <span>Days follow New York time.</span>
           {meta.data && (
             <span className="mono">
               {meta.data.version} at {meta.data.commit.slice(0, 7)}
