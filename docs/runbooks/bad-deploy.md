@@ -21,7 +21,7 @@ The host goes on serving the one before it. There is time. Fix forward through a
 
 ### The release runs and is wrong
 
-Roll back first, understand afterwards.
+Roll back first, understand afterwards. The revert below took 17 minutes 40 seconds in the drill, almost all of it the checks on main. If the release is doing harm and that is too long, put the build before it back from the dashboard of the host, which skips the checks, and then do the revert so that main says what is live. That faster path has not been walked in a drill.
 
 1. Open a pull request that reverts the merge: `git revert -m 1 <merge commit>`.
 2. Merge it. It restores code that already passed every check, so it does not have to wait for its own checks. The host still waits for the checks on main before it deploys.

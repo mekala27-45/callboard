@@ -125,7 +125,8 @@ DRILLS: tuple[Drill, ...] = (
         steps=(
             "Merge a small harmless change and wait until the live site reports its commit.",
             "Decide to roll back. Note the time.",
-            "Revert the merge on main through a pull request and merge it on green checks.",
+            "Revert the merge on main through a pull request and merge it at once. The "
+            "revert restores a commit that has passed every check already.",
             "Run the smoke test against the live address until it passes on the old code.",
         ),
         expect=(

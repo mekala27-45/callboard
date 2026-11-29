@@ -125,7 +125,7 @@ flowchart TD
 | --- | --- | --- |
 | [Three processes in one container](decisions/2026-11-28-01-three-processes-in-one-container.md) | One thing to deploy and to pay for. The container is whole or gone | One stopped process restarts all three, a few seconds of web traffic for a worker fault |
 | [Vendors are reached inside the container](decisions/2026-11-28-02-vendors-are-reached-inside-the-container.md) | Pulls do not depend on the proxy of the host | That path is only exercised by the outside monitor |
-| [Deploy only after every check](decisions/2026-11-28-03-deploy-only-after-every-check.md) | Nothing reaches the live address that did not start from an empty database and pass a browser | A deploy, and so a fix, starts about twelve minutes after the merge |
+| [Deploy only after every check](decisions/2026-11-28-03-deploy-only-after-every-check.md) | Nothing reaches the live address that did not start from an empty database and pass a browser | A deploy, and so a fix or a rollback, starts about seventeen minutes after the merge |
 | [How often the invariant runs](decisions/2026-11-28-04-how-often-the-invariant-runs.md) | 200 random fault schedules on every pull request without slowing main | Two merges in a row meet on main with only 50. The nightly 2000 is the answer |
 | [The host generates three secrets](decisions/2026-11-28-05-the-host-generates-three-secrets.md) | Fewer values typed by hand, none passing through a chat | A service made again from the blueprint gets new values, and integrations need a reconnect |
 | [A connection budget](decisions/2026-11-28-06-a-connection-budget.md) | Two containers fit into the 15 sessions of the database plan during a deploy | Under load a request can get a 503 and is tried again |
