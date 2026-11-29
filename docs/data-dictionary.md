@@ -934,7 +934,7 @@ The first note on an alert: what is confirmed, what is not known, and one propos
 | `alert_id` | bigint, unique, refers to app.alerts | The alert. |
 | `created_at` | timestamp with time zone | When the note was written. |
 | `written_by` | text | model or rules. |
-| `floor_reason` | text, may be empty | Why the rules wrote it: no_key, over_budget, model_failed, redaction_refused, steps_exhausted or bad_note. Empty when the model wrote it. |
+| `floor_reason` | text, may be empty | Why the rules wrote it: no_key, over_budget, model_failed, redaction_refused, steps_exhausted, bad_note or cut_off. Empty when the model wrote it. |
 | `status` | text | ready or needs_review. |
 | `note` | jsonb | The note itself: the facts with their evidence, what is not known, a likely cause and the proposed action. |
 | `note_hash` | text | A hash of the note. An approval is for the note with this hash and no other. |
