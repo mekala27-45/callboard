@@ -483,3 +483,32 @@ def test_a_declined_action_never_runs(stack: Stack) -> None:
             .select_from(m.Job)
             .where(m.Job.type.in_(("run_approved_action", "check_follow_up")))
         )
+
+
+def test_an_action_is_no_longer_offered_once_its_alert_has_resolved(stack: Stack) -> None:
+    """Seen by a new reader of the handoff page: the alert had cleared itself, and its note
+    still offered Approve."""
+    alert = break_youtube(stack)
+    note = note_of(stack, alert["id"])
+    assert (note["action_state"], note["alert_state"]) == ("proposed", "open")
+
+    stack.advance(6 * MINUTE, step=MINUTE)  # the fault has ended
+    fixed = stack.console.post("/api/systems/integrations/youtube/reconnect", headers=ORIGIN)
+    assert fixed.json()["ok"] is True
+    stack.advance(2 * MINUTE, step=MINUTE)
+    after = note_of(stack, alert["id"])
+    assert (after["action_state"], after["alert_state"]) == ("proposed", "resolved")
+
+    answer = {"decision": "approve", "note_hash": after["note_hash"]}
+    path = f"/api/triage/{note['id']}/decision"
+    refused = stack.console.post(path, json=answer, headers=ORIGIN)
+    assert refused.status_code == 409
+    assert refused.json()["message"] == "The alert has resolved. There is nothing left to approve."
+    with stack.ctx.sessions() as db:
+        assert not db.scalar(select(func.count()).select_from(m.Approval))
+        assert not db.scalar(
+            select(func.count()).select_from(m.Job).where(m.Job.type == "run_approved_action")
+        )
+    # Saying no is still possible. It closes the question.
+    declined = stack.console.post(path, json={**answer, "decision": "decline"}, headers=ORIGIN)
+    assert declined.status_code == 200 and declined.json()["action_state"] == "declined"
