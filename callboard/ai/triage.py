@@ -146,18 +146,21 @@ FLOOR_ACTION: dict[str, ActionKind] = {
 FLOOR_FACTS: dict[str, tuple[tuple[str, tuple[str, ...]], ...]] = {
     "integration": (
         (
-            "The integration is in the state {state} after {consecutive_failures} failed pulls.",
+            "The integration is in the state {state}. Failed pulls in a row: "
+            "{consecutive_failures}.",
             ("state", "consecutive_failures"),
         ),
         ("Its last good pull was at {last_success_at}.", ("last_success_at",)),
     ),
     "job": (
         (
-            "The job of the type {type} has the status {status} after {attempts} attempts.",
+            "The job of the type {type} has the status {status}. Attempts so far: {attempts}.",
             ("type", "status", "attempts"),
         ),
     ),
-    "dead_letters": (("{waiting} deliveries from this source wait for a person.", ("waiting",)),),
+    "dead_letters": (
+        ("Deliveries from this source that wait for a person: {waiting}.", ("waiting",)),
+    ),
     "break": (
         (
             "The break of the kind {kind} for {day} is in the state {state}.",

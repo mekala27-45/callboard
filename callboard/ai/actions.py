@@ -107,7 +107,7 @@ def _ask_owner(db: Session, key: str, now: datetime) -> Result:
         entity_id=key,
         after={"owner_id": row.owner_id},
     )
-    return True, "The owner of the integration is asked to reconnect it. The alert shows this."
+    return True, "The owner of the integration is asked to reconnect it."
 
 
 EXECUTORS: dict[ActionKind, Callable[[Session, str, datetime], Result]] = {

@@ -450,7 +450,7 @@ def test_a_follow_up_says_so_when_the_action_did_not_clear_the_alert(stack: Stac
         "replay_dead_letters",
         "dead_letters:subscriptions",
     )
-    assert any("1 deliveries from this source" in fact["text"] for fact in note["facts"])
+    assert any(fact["text"].endswith("wait for a person: 1.") for fact in note["facts"])
     stack.console.post(
         f"/api/triage/{note['id']}/decision",
         json={"decision": "approve", "note_hash": note["note_hash"]},

@@ -150,7 +150,7 @@ const NOTE: TriageNote = {
       ],
     },
     {
-      text: "The integration is in the state needs_reconnect after 2 failed pulls.",
+      text: "The integration is in the state needs_reconnect. Failed pulls in a row: 2.",
       evidence: [
         { ref: "integration:youtube.state", value: "needs_reconnect" },
         { ref: "integration:youtube.consecutive_failures", value: "2" },
@@ -184,7 +184,7 @@ describe("the first note on an alert", () => {
     const note = within(await screen.findByRole("article", { name: ALERT.title }));
     expect(note.getByText(/Written from the rules, because no model key is set/)).toBeVisible();
     expect(note.getByText("Every fact checked")).toBeVisible();
-    const fact = note.getByText(/needs_reconnect after 2 failed pulls/).closest("li") as HTMLElement;
+    const fact = note.getByText(/needs_reconnect\. Failed pulls in a row: 2/).closest("li") as HTMLElement;
     expect(fact).toHaveTextContent("integration:youtube.state = needs_reconnect");
     expect(fact).toHaveTextContent("integration:youtube.consecutive_failures = 2");
     expect(note.getByText(/Why it happened/)).toBeVisible();
@@ -261,7 +261,7 @@ describe("the first note on an alert", () => {
     const ended: TriageNote = {
       ...NOTE,
       action_state: "done",
-      action_result: "The owner of the integration is asked to reconnect it. The alert shows this.",
+      action_result: "The owner of the integration is asked to reconnect it.",
       decision: { decision: "approved", by: "Dana Whitlock", at: "2026-11-28T20:50:00Z" },
       outcome: "not_cleared",
       outcome_detail: "The alert is still open. The action did not clear it yet.",
