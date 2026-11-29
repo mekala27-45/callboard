@@ -31,6 +31,7 @@ class Settings:
     static_dir: str | None = None
     sheet_file: str = "/tmp/callboard/agency-sheet.xlsx"
     model_daily_budget_cents: int = 50
+    morning_report_file: str = "/tmp/callboard/morning_report.csv"
 
     @property
     def upstream_base_url(self) -> str:
@@ -118,4 +119,5 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         static_dir=env.get("STATIC_DIR") or None,
         sheet_file=env.get("SHEET_FILE") or "/tmp/callboard/agency-sheet.xlsx",
         model_daily_budget_cents=int(env.get("MODEL_DAILY_BUDGET_CENTS") or 50),
+        morning_report_file=env.get("MORNING_REPORT_FILE") or "/tmp/callboard/morning_report.csv",
     )

@@ -2,13 +2,22 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 
 import { api } from "../api/client";
-import type { Done, ModelUsage, Reliability, Scorecards, SheetState } from "../api/types";
+import type {
+  Done,
+  ModelUsage,
+  MorningReport,
+  Reliability,
+  Scorecards,
+  SheetState,
+} from "../api/types";
 import { can, useMeta, useSession } from "../app/session";
 import {
   addDays,
   formatAgo,
   formatCount,
+  formatDayWithYear,
   formatDuration,
+  formatMoney,
   formatRange,
   formatTime,
   label,
@@ -75,9 +84,47 @@ export function ReportsPage() {
 
       <Scorecard />
       <Sheet canRun={can(session.data, "run_job")} canExport={can(session.data, "export")} />
+      <OldMorningReport canExport={can(session.data, "export")} />
       {can(session.data, "view_systems") && <ReliabilitySummary />}
       {can(session.data, "view_systems") && <ModelUse />}
     </>
+  );
+}
+
+function OldMorningReport({ canExport }: { canExport: boolean }) {
+  const state = useQuery({
+    queryKey: ["reports", "morning"],
+    queryFn: () => api.get<MorningReport>("/api/reports/morning"),
+  });
+  const data = state.data;
+  return (
+    <section aria-labelledby="morning">
+      <h2 id="morning">The morning report, in its old shape</h2>
+      <p className="section__note muted">
+        A script that one person ran by hand used to write this file. The pipeline writes it
+        now, with the same columns, for a day whose revenue is verified. Its total is sales,
+        with refunds not taken off, as before.
+        {data && ` The old shape is written until ${formatDayWithYear(data.old_shape_until)}.`}
+      </p>
+      {state.isPending && <Loading what="the morning report" />}
+      {state.isError && <ErrorNote error={state.error} doing="load the morning report" />}
+      {data &&
+        (data.day === null ? (
+          <Empty>The morning report has not been written yet. It is written at 7:30.</Empty>
+        ) : (
+          <p className="downloads">
+            <span>
+              Written for {formatDayWithYear(data.day)}: {data.creators} creators,{" "}
+              <span className="mono">{formatMoney(data.total_cents)}</span> in sales.
+            </span>
+            {canExport && (
+              <a className="button" href="/api/exports/morning-report">
+                Download morning_report.csv
+              </a>
+            )}
+          </p>
+        ))}
+    </section>
   );
 }
 

@@ -97,6 +97,15 @@ SCHEDULES: tuple[ScheduleSpec, ...] = (
         window_minutes=150,
         runbook="sheet-drift",
     ),
+    # The file the legacy script used to write, kept in its old shape for two weeks after
+    # the cutover. The statement of yesterday is out by then on a normal day.
+    ScheduleSpec(
+        name="legacy.morning_report",
+        job_type="write_morning_report",
+        cron="30 7 * * *",
+        window_minutes=26 * 60,
+        runbook="schedule-missed",
+    ),
     ScheduleSpec(
         name="prune",
         job_type="prune",

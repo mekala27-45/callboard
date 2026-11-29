@@ -155,5 +155,35 @@ describe("the reports page", () => {
     expect(row.getByText("alert:7")).toBeVisible();
     expect(row.getByText("1,900")).toBeVisible();
   });
+
+  it("offers the morning report in its old shape, for the day it was written for", async () => {
+    const morning = {
+      day: "2026-11-27",
+      written_at: "2026-11-28T12:30:00Z",
+      creators: 20,
+      total_cents: 612345,
+      old_shape_until: "2026-12-12",
+    };
+    serve({ ...page, "GET /api/reports/morning": morning });
+    renderApp("/reports");
+    const section = within(
+      await screen.findByRole("region", { name: "The morning report, in its old shape" }),
+    );
+    expect(await section.findByText(/20 creators/)).toBeVisible();
+    expect(section.getByText("$6,123.45")).toBeVisible();
+    expect(section.getByText(/written until 12 December 2026/)).toBeVisible();
+    expect(section.getByRole("link", { name: "Download morning_report.csv" })).toHaveAttribute(
+      "href",
+      "/api/exports/morning-report",
+    );
+  });
+
+  it("says when the morning report has not been written yet", async () => {
+    const never = { day: null, written_at: null, creators: 0, total_cents: 0, old_shape_until: "2026-12-12" };
+    serve({ ...page, "GET /api/reports/morning": never });
+    renderApp("/reports");
+    expect(await screen.findByText(/The morning report has not been written yet/)).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Download morning_report.csv" })).not.toBeInTheDocument();
+  });
 });
 

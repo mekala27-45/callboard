@@ -20,6 +20,7 @@ from callboard.domain.days import local_day
 from callboard.domain.permissions import Action
 from callboard.domain.terms import Platform, Role
 from callboard.ops import audit
+from callboard.reports import morning
 from callboard.reports.tables import Line, Report, provenance_table, rollup_table, to_csv, to_xlsx
 from callboard.settings import AGENCY_TZ
 from callboard.sheets import sync as sheet_sync
@@ -258,6 +259,50 @@ def sheet_file(
     )
     db.commit()
     return FileResponse(path, media_type=XLSX, filename="callboard-agency-sheet.xlsx")
+
+
+class MorningReport(BaseModel):
+    day: str | None
+    written_at: datetime | None
+    creators: int
+    total_cents: int
+    old_shape_until: date
+
+
+@router.get("/reports/morning", response_model=MorningReport)
+def morning_report(
+    db: Db, _viewer: Annotated[Viewer, Depends(require(Action.VIEW_REPORTS))]
+) -> MorningReport:
+    state = get_state(db, morning.STATE_KEY) or {}
+    return MorningReport(
+        day=str(state["day"]) if state.get("day") else None,
+        written_at=datetime.fromisoformat(str(state["written_at"]))
+        if state.get("written_at")
+        else None,
+        creators=int(str(state.get("creators") or 0)),
+        total_cents=int(str(state.get("total_cents") or 0)),
+        old_shape_until=morning.OLD_SHAPE_UNTIL,
+    )
+
+
+@router.get("/exports/morning-report", response_class=FileResponse)
+def morning_report_file(
+    ctx: Ctx, db: Db, viewer: Annotated[Viewer, Depends(require(Action.EXPORT))]
+) -> FileResponse:
+    """The file the legacy script used to write, as the new job last wrote it."""
+    path = morning.report_path(ctx.settings)
+    if not path.is_file():
+        raise not_found("The morning report has not been written yet.")
+    audit.record(
+        db,
+        now=ctx.clock.now(),
+        actor_id=viewer.id,
+        action="export.morning_report",
+        entity="export",
+        entity_id="morning-report",
+    )
+    db.commit()
+    return FileResponse(path, media_type="text/csv", filename="morning_report.csv")
 
 
 @router.get("/exports/portfolio")
